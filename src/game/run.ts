@@ -2,7 +2,12 @@ import { Enemy } from './enemies.ts'
 import type { Hazard, Level, Platform, Point } from './levels.ts'
 
 export const STEP = 1 / 120
-const HALF = 7
+export const FLAG_RADIUS = 11
+export const FLAG_HEIGHT = 45
+export function terminalRadius(level: Level) {
+  return level.mode === 'trail' || (level.mode === 'tower' && !level.tokens.length) ? 20 : 14
+}
+export const PLAYER_HALF = 7
 const GRAVITY = 930
 const SPEED = 152
 const JUMP = 348
@@ -87,6 +92,37 @@ export class Run {
   get grounded() {
     return this.on !== undefined
   }
+  get stableFloor() {
+    return this.on?.kind === 'ground' || this.on?.kind === 'island'
+  }
+
+  // Relay abilities change the player's movement, never the room clock,
+  // enemies, inventory, or checkpoints.
+  launch(vy: number, canFlip = true) {
+    this.on = undefined
+    this.grace = this.buffer = this.flipTime = 0
+    this.canFlip = canFlip
+    this.boosted = true
+    this.vy = vy
+  }
+
+  recall(point: Point) {
+    const floor = this.platforms.find(
+      (p) =>
+        (p.kind === 'ground' || p.kind === 'island') &&
+        p.y === point.y &&
+        point.x + PLAYER_HALF > p.x &&
+        point.x - PLAYER_HALF < p.x + p.width,
+    )
+    if (!floor) return false
+    this.x = point.x
+    this.y = point.y
+    this.launch(0)
+    this.vx = 0
+    this.on = floor
+    this.boosted = false
+    return true
+  }
   get exitOpen() {
     if (this.limit && this.collected.size !== this.level.fruitSpots.length) return false
     return this.objectiveComplete
@@ -106,7 +142,7 @@ export class Run {
     )
   }
 
-  tick(input: Controls) {
+  tick(input: Controls, motion?: (run: Run) => void) {
     if (this.status === 'finished' || this.status === 'lost') return
     const wasOpen = this.exitOpen
     this.elapsed += STEP
@@ -150,6 +186,7 @@ export class Run {
     const acceleration = this.on ? 1740 : 1220
     this.vx = approach(this.vx, SPEED * input.axis, acceleration * STEP)
     this.level.rules?.beforeMove?.(this)
+    motion?.(this)
     this.moveX()
     const before = this.y
     this.moveY()
@@ -162,7 +199,7 @@ export class Run {
   }
 
   private over(p: Surface) {
-    return this.x + HALF > p.x && this.x - HALF < p.x + p.width
+    return this.x + PLAYER_HALF > p.x && this.x - PLAYER_HALF < p.x + p.width
   }
 
   private updatePlatforms() {
@@ -185,12 +222,12 @@ export class Run {
 
   private moveX() {
     const prev = this.x
-    const edge = this.level.mode === 'trail' ? HALF : HALF + 5
+    const edge = this.level.mode === 'trail' ? PLAYER_HALF : PLAYER_HALF + 5
     this.x = Math.max(edge, Math.min(this.level.width - edge, prev + this.vx * STEP))
     for (const p of this.platforms) {
       if (p.kind !== 'ground' || this.y <= p.y || !this.over(p)) continue
-      if (prev + HALF <= p.x) this.x = p.x - HALF
-      else if (prev - HALF >= p.x + p.width) this.x = p.x + p.width + HALF
+      if (prev + PLAYER_HALF <= p.x) this.x = p.x - PLAYER_HALF
+      else if (prev - PLAYER_HALF >= p.x + p.width) this.x = p.x + p.width + PLAYER_HALF
       this.vx = 0
     }
   }
@@ -268,6 +305,7 @@ export class Run {
     for (const spring of this.level.springs) {
       if (Math.abs(this.x - spring.x) > 15 || this.y < spring.y - 11 || this.y > spring.y + 1 || this.vy < 0)
         continue
+      if (!this.canReach(spring)) continue
       this.y = spring.y - 11
       this.vy = -BOOST
       this.boosted = this.canFlip = true
@@ -279,6 +317,11 @@ export class Run {
       this.level.rules?.contact?.(this, previousFeet) ||
       this.level.hazards.some((h) => this.hits(h)) ||
       this.enemyContact(previousFeet)
+    // Gates and portals can reposition the hero after vertical resolution.
+    // A surface left behind is not valid support for a goal or a jump.
+    if (this.on && (this.y !== this.on.y || !this.over(this.on))) {
+      this.on = this.platforms.find((p) => p.y === this.y && this.over(p) && p.age <= 0.4)
+    }
     if (this.y > FALL_LIMIT || (!this.invincible && contact)) {
       this.hearts--
       this.status = 'hurt'
@@ -290,7 +333,7 @@ export class Run {
     }
     for (const [index, fruit] of this.level.fruitSpots.entries()) {
       if (this.collected.has(index)) continue
-      if (Math.abs(this.x - fruit.x) <= 15 && Math.abs(this.y - 11 - fruit.y) <= 18) {
+      if (Math.abs(this.x - fruit.x) <= 15 && Math.abs(this.y - 11 - fruit.y) <= 18 && this.canReach(fruit)) {
         this.collected.add(index)
         this.emit('fruit', fruit)
       }
@@ -300,7 +343,7 @@ export class Run {
       const allowed =
         this.level.rules?.allowToken?.(this, i) ?? (this.level.mode !== 'runes' || i === this.activated.size)
       if (!allowed) continue
-      if (Math.abs(this.x - token.x) <= 15 && Math.abs(this.y - 12 - token.y) <= 18) {
+      if (Math.abs(this.x - token.x) <= 15 && Math.abs(this.y - 12 - token.y) <= 18 && this.canReach(token)) {
         this.activated.add(i)
         this.level.rules?.onToken?.(this, i)
         this.emit('key', token)
@@ -308,23 +351,38 @@ export class Run {
     }
     const { flag, goal } = this.level
     // Flags extend upward from their pole. Never trigger from underneath the ledge.
-    if (flag && !this.checkpoint && Math.abs(this.x - flag.x) <= 11 && this.y <= flag.y && this.y > flag.y - 45) {
+    if (
+      flag &&
+      !this.checkpoint &&
+      Math.abs(this.x - flag.x) <= FLAG_RADIUS &&
+      this.y <= flag.y &&
+      this.y > flag.y - FLAG_HEIGHT &&
+      this.canReach(flag)
+    ) {
       this.checkpoint = true
       this.emit('flag', flag)
     }
     // The end of a stage is on the floor of the target platform, not in the
     // transparent border of its sprite. Check the actual support surface.
-    const trophy = this.level.mode === 'trail' || (this.level.mode === 'tower' && !this.level.tokens.length)
     const onGoal =
       this.on &&
       this.y === goal.y &&
       this.on.y === goal.y &&
       goal.x >= this.on.x &&
       goal.x <= this.on.x + this.on.width
-    if (this.exitOpen && onGoal && Math.abs(this.x - goal.x) <= (trophy ? 20 : 14)) {
+    if (
+      this.exitOpen &&
+      onGoal &&
+      Math.abs(this.x - goal.x) <= terminalRadius(this.level) &&
+      this.canReach(goal)
+    ) {
       this.status = 'finished'
       this.emit('finish', goal)
     }
+  }
+
+  canReach(point: Point) {
+    return this.level.rules?.canReach?.(this, point) ?? true
   }
 
   private hits(hazard: Hazard) {

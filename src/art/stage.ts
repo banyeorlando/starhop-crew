@@ -1,7 +1,9 @@
 import type { GameObjects, Scene } from 'phaser'
 import { firePhase, sawX, type Run, type RunEvent } from '../game/run.ts'
 import { cameraOffset, towerOffset, type Viewport } from '../ui/layout.ts'
-import { heroKey, type Hero } from '../game/heroes.ts'
+import type { Hero } from '../game/heroes.ts'
+import { shadow, type Crew, type Flair, type Shadow } from '../game/crew.ts'
+import { Avatar, Projection, RelayArt, paintWisp } from './relay.ts'
 import { attachPuzzles } from './puzzles.ts'
 import { attachShowdowns } from './showdowns.ts'
 import { attachArena } from './arena.ts'
@@ -13,20 +15,34 @@ export class Stage {
   private readonly scene: Scene
   private readonly view: Viewport
   private readonly character: Hero
-  private readonly hero: GameObjects.Sprite
+  private readonly hero: Avatar
+  private readonly crew?: Crew
+  private readonly relay?: RelayArt
+  private projection?: Projection
   private readonly flag?: GameObjects.Sprite
   private readonly cup?: GameObjects.Sprite
   private readonly fruit: GameObjects.Sprite[]
   private readonly springs: GameObjects.Sprite[]
   private readonly motions: ((t: number) => void)[] = []
   private readonly dust?: number
+  private readonly trailId?: string
   private lastStep = 0
   private lastWisp = 0
   private scroll = 0
   private rise = 0
-  private pose = ''
 
-  constructor(scene: Scene, run: Run, view: Viewport, character: Hero, dust?: number) {
+  constructor(
+    scene: Scene,
+    run: Run,
+    view: Viewport,
+    character: Hero,
+    dust?: number,
+    crew?: Crew,
+    trailId?: string,
+  ) {
+    this.trailId = trailId
+    this.crew = crew
+    if (crew) this.relay = new RelayArt(scene)
     this.dust = dust
     this.character = character
     this.scene = scene
@@ -35,10 +51,10 @@ export class Stage {
     const { theme } = level
     const enclosed = level.mode !== 'trail'
     if (level.mode === 'boss' || level.mode === 'survive') this.motions.push(attachShowdowns(scene, run))
-    if (level.mode === 'keys' || level.mode === 'runes') this.motions.push(attachPuzzles(scene, run))
+    if (!crew && (level.mode === 'keys' || level.mode === 'runes')) this.motions.push(attachPuzzles(scene, run))
     if (level.mode === 'arena') this.motions.push(attachArena(scene, run))
     if (level.mode === 'trail' || level.mode === 'tower') this.motions.push(attachTraversal(scene, run))
-    if (enclosed) frameRoom(scene, run, view)
+    if (enclosed && !crew) frameRoom(scene, run, view)
     for (const enemy of run.enemies) this.motions.push(animateEnemy(scene, run, enemy))
     for (const [i, p] of run.platforms.entries()) {
       const { x, y, width } = p
@@ -63,6 +79,7 @@ export class Stage {
         }
         continue
       }
+      if (crew) continue
       const grounded = p.kind === 'ground'
       if (enclosed && !grounded) {
         terrain(scene, theme, x, y, width / 16, 1)
@@ -130,7 +147,7 @@ export class Stage {
     }
     if (!enclosed || (level.mode === 'tower' && !level.tokens.length)) {
       this.cup = scene.add.sprite(level.goal.x, level.goal.y, 'trophy').setOrigin(0.5, 1).setDepth(2)
-    } else this.motions.push(animateGoals(scene, run))
+    } else if (!crew) this.motions.push(animateGoals(scene, run))
     this.fruit = level.fruitSpots.map((f, i) => {
       const key = 'fruit/' + level.fruit
       const sprite = scene.add.sprite(f.x, f.y, key).play(key).setDepth(3).setScale(1.13)
@@ -157,7 +174,7 @@ export class Stage {
         })
       }
     }
-    this.hero = scene.add.sprite(run.x, run.y, heroKey(character, 'idle')).setOrigin(0.5, 1).setDepth(6)
+    this.hero = new Avatar(scene, character)
     this.update(run, 1)
   }
 
@@ -183,31 +200,14 @@ export class Stage {
       if (run.collected.has(i)) sprite.setVisible(false)
       else sprite.setY(run.level.fruitSpots[i].y + Math.round(Math.sin(run.elapsed * 4 + i * 0.85) * 2))
     })
-    const pose =
-      run.status === 'hurt' || run.status === 'lost'
-        ? 'hit'
-        : run.status === 'finished'
-          ? 'idle'
-          : run.grounded
-            ? Math.abs(run.vx) > 9
-              ? 'run'
-              : 'idle'
-            : run.flipTime > 0
-              ? 'double-jump'
-              : run.vy < 0
-                ? 'jump'
-                : 'fall'
-    if (pose !== this.pose) {
-      const key = heroKey(this.character, pose)
-      if (pose === 'jump' || pose === 'fall') this.hero.stop().setTexture(key)
-      else this.hero.play(key)
-      this.pose = pose
+    const frame = shadow(run, this.crew?.actor ?? this.character)
+    const bump = frame.pose === 'hit' ? Math.sin(run.hurtTime * 6) * 13 : 0
+    this.hero.show(frame, bump)
+    this.hero.sprite.setAlpha(run.invincible && Math.sin(run.elapsed * 32) > 0 ? 0.46 : 1)
+    if (this.crew) {
+      this.relay?.draw(run, this.crew, this.hero)
+      this.project(this.crew.echo, run.elapsed)
     }
-    const bump = pose === 'hit' ? Math.sin(run.hurtTime * 6) * 13 : 0
-    this.hero.setAlpha(run.invincible && Math.sin(run.elapsed * 32) > 0 ? 0.46 : 1)
-    this.hero
-      .setPosition(Math.round(run.x), Math.round(run.y - bump) + (pose === 'run' ? 1 : 0))
-      .setFlipX(run.direction < 0)
     if (
       this.dust &&
       run.status === 'playing' &&
@@ -218,12 +218,7 @@ export class Stage {
       const x = run.x - run.direction * 8,
         y = run.y - 7 + Math.random() * 6
       const glint = this.scene.add.graphics().setDepth(5)
-      glint
-        .fillStyle(this.dust, 0.97)
-        .fillRect(-1, -3, 2, 6)
-        .fillRect(-3, -1, 6, 2)
-        .fillStyle(0xffffff, 1)
-        .fillRect(-1, -1, 2, 2)
+      paintWisp(glint, this.dust, this.trailId)
       glint.setPosition(x, y)
       this.scene.tweens.add({
         targets: glint,
@@ -234,11 +229,20 @@ export class Stage {
         onComplete: () => glint.destroy(),
       })
     }
-    if (pose === 'run' && run.elapsed - this.lastStep > 0.14) {
+    if (frame.pose === 'run' && run.elapsed - this.lastStep > 0.14) {
       this.lastStep = run.elapsed
       this.burst(run.x - run.direction * 8, run.y - 2, 0xffedc2, 2, 6)
     }
     return Math.round(this.scroll)
+  }
+
+  project(shade: Shadow | undefined, time: number) {
+    if (shade && !this.projection) this.projection = new Projection(this.scene, shade.actor, !this.crew)
+    this.projection?.show(shade, time)
+  }
+
+  flair(e: Flair) {
+    this.relay?.flash(e)
   }
 
   effect(e: RunEvent) {
@@ -288,7 +292,7 @@ export class Stage {
         this.burst(x, y, 0xffc762, 13, 21)
         break
       case 'hurt':
-        this.scene.cameras.main.shake(120, 0.005)
+        if (this.scene.registry.get('shake') !== false) this.scene.cameras.main.shake(120, 0.005)
         this.burst(x, y - 10, 0xff8b67, 10, 20)
         break
       default:

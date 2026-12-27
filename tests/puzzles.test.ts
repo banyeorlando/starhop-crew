@@ -281,3 +281,62 @@ test('接力时提示保留十分位，不会把 2.4 秒承诺为 3 秒', () => 
   play(r)
   assert.match(r.level.rules!.mission!(r)[0], /2\.4/)
 })
+
+test('密室逆序取钥也从正确的钥匙续时，离开超时后只收回刚才那把', () => {
+  const r = challenge({ relaySeconds: 0.4 })
+  r.x = 288
+  play(r, 96)
+  assert.deepEqual([...r.activated], [1])
+  r.x = 215
+  play(r, 30)
+  assert.deepEqual([...r.activated], [1])
+  play(r, 40)
+  assert.deepEqual([...r.activated], [])
+  r.x = 128
+  play(r)
+  assert.equal(r.exitOpen, false)
+})
+
+test('实体门另一侧的钥匙、水果和终点不能从同一块地面隔墙触发', () => {
+  const rules = circuits.puzzleRules({ gates: [{ x: 160, mask: 0 }] })
+  const walk = (x: number) => {
+    const r = new Run({
+      ...room,
+      rules,
+      tokens: [{ x, y: 212 }],
+      goal: { x: 163, y: 224 },
+      fruitSpots: [{ x: 164, y: 212 }],
+    })
+    play(r, 190, 1)
+    assert.equal(r.x, 149)
+    return r
+  }
+  const gate = walk(80)
+  assert.equal(gate.exitOpen, true)
+  assert.equal(gate.status, 'playing')
+  assert.equal(gate.collected.size, 0)
+  const key = walk(164)
+  assert.equal(key.activated.size, 0)
+  assert.equal(key.exitOpen, false)
+  key.x = 175
+  play(key, 1)
+  assert.equal(key.status, 'finished')
+  assert.equal(key.collected.size, 1)
+})
+
+test('落地同一帧被实体门推出窄平台，不会使用碰撞前的旧脚下平台过关', () => {
+  const r = new Run({
+    ...room,
+    platforms: [{ kind: 'island', x: 104, y: 144, width: 16 }],
+    tokens: [],
+    goal: { x: 120, y: 144 },
+    start: { x: 127, y: 143.5 },
+    rules: circuits.puzzleRules({ gates: [{ x: 116, mask: 0 }] }),
+  })
+  r.vx = -120
+  r.vy = 100
+  play(r, 1, -1)
+  assert.equal(r.x, 127)
+  assert.equal(r.status, 'playing')
+  assert.equal(r.grounded, false)
+})

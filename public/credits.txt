@@ -19,7 +19,8 @@ https://github.com/halissonXD-eng/GameJam3_Team7/tree/ec8682243d483c6372aeb3efb7
 
 本作自制内容
 关卡布局、敌人行为、像素标题、山谷、树木、藤蔓、星门、钥匙、符文、星空岛屿、尾迹和城堡。模式插画由原始精灵与自制场景组合绘制。
-配乐及音效由 OpenAI Sound 为本作生成。
+潮汐海湾和搭档试炼的港口、灯塔、海面、沉船、岩洞、气象、机关、船员、巨鲸、珍藏和尾迹均为本作绘制。
+配乐及音效由 OpenAI Sound 为本作生成。巨鲸战配乐 abyss 和搭档试炼配乐 duet 经循环衔接处理并编码为 MP3。
 
 Fusion Pixel Font © 2022 TakWolf
 https://github.com/TakWolf/fusion-pixel-font

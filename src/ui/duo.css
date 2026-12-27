@@ -1,0 +1,253 @@
+.duo-shelf {
+  width: 350rem;
+}
+.duo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4rem;
+  width: 100%;
+}
+.duo-card,
+.duo-scenery,
+.duo-title,
+.duo-label,
+.duo-stamp,
+.duo-reward,
+.reward-line,
+.duo-win,
+.duo-steps li {
+  display: flex;
+  align-items: center;
+  gap: 3rem;
+}
+.duo-card {
+  flex-direction: column;
+  align-items: stretch;
+  clip-path: var(--cut);
+  border: 1.4rem solid #101a3b;
+  background: #354878;
+  padding: 1rem 1rem 5rem;
+  box-shadow:
+    inset 0 1rem #7693c9,
+    inset 0 -2rem #18264a;
+}
+.duo-card:hover,
+.duo-card:focus-visible {
+  border-color: var(--tag);
+  filter: brightness(1.13);
+  outline: none;
+}
+.duo-scenery,
+.duo-title {
+  background-size: cover;
+  background-position: 50% 52%;
+  image-rendering: pixelated;
+  justify-content: center;
+  clip-path: var(--small-cut);
+  height: 43rem;
+  box-shadow: inset 0 -7rem #15264469;
+}
+.duo-scenery .portrait,
+.duo-title .portrait {
+  width: 34rem;
+  height: 34rem;
+  filter: drop-shadow(0 2rem #101f4b61);
+}
+.duo-scenery .portrait:last-child {
+  transform: scaleX(-1);
+  animation-delay: -0.3s;
+}
+.duo-label {
+  justify-content: space-between;
+  padding: 0 4rem;
+}
+.duo-label strong {
+  font-size: 9rem;
+  color: var(--tag);
+  font-weight: 400;
+  text-shadow: 0 1rem #171f46;
+}
+.duo-stamp {
+  font-size: 7rem;
+  color: #b3c9f0;
+  gap: 1rem;
+}
+.duo-stamp .icon {
+  width: 8rem;
+  height: 8rem;
+  color: inherit;
+}
+.duo-stamp.mark-3 {
+  color: #ffe977;
+}
+.duo-stamp.mark-1 {
+  color: #ffbe9d;
+}
+.duo-stamp.mark-2 {
+  color: #e6f7ff;
+}
+.duo-card small {
+  font-size: 7rem;
+  color: #d4e4ff;
+  text-align: left;
+  padding-left: 4rem;
+}
+.duo-info {
+  width: 268rem;
+}
+.duo-title {
+  width: 100%;
+  height: 35rem;
+  background-position: 50% 44%;
+  gap: 7rem;
+}
+.duo-title span {
+  padding: 2rem 4rem;
+  background: #16244be0;
+  clip-path: var(--small-cut);
+  font-size: 9rem;
+}
+.duo-steps {
+  display: grid;
+  gap: 2rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+.duo-steps li {
+  font-size: 8.5rem;
+  gap: 4rem;
+  line-height: 1.25;
+}
+.duo-steps b {
+  padding: 2rem 4rem;
+  background: #142949;
+  clip-path: var(--small-cut);
+}
+.duo-reward {
+  background: #172545;
+  padding: 3rem 5rem;
+  width: 100%;
+  clip-path: var(--small-cut);
+  font-size: 7.5rem;
+  justify-content: space-between;
+  min-height: 19rem;
+}
+.reward-line {
+  color: var(--tag);
+  font-size: 8.5rem;
+}
+.duo-reward .bay-mini {
+  padding: 3rem 4rem 4rem;
+  font-size: 7.5rem;
+}
+.duo-win .portrait {
+  width: 43rem;
+  height: 43rem;
+}
+.duo-win .icon {
+  width: 20rem;
+  height: 20rem;
+}
+.duo-win .duo-stamp {
+  font-size: 13rem;
+}
+.duo-end {
+  width: 227rem;
+}
+.duo-end .exp-bottom .primary {
+  width: 83rem;
+}
+.bay-veil .duo-end p {
+  font-size: 9rem;
+}
+.duo-clock {
+  position: absolute;
+  right: max(84rem, calc(env(safe-area-inset-right) + 75rem));
+  top: max(10rem, env(safe-area-inset-top));
+  color: var(--honey);
+  font-size: 9rem;
+  background: #142442ee;
+  clip-path: var(--small-cut);
+  padding: 3rem 5rem;
+}
+@media (max-aspect-ratio: 6/5) {
+  .duo-label strong {
+    font-size: 8rem;
+  }
+  .duo-label {
+    padding-inline: 1rem;
+  }
+}
+@media (max-aspect-ratio: 3/2) {
+  .duo-clock {
+    right: max(8rem, env(safe-area-inset-right));
+    top: max(40rem, calc(env(safe-area-inset-top) + 34rem));
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  .duo-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .duo-card small {
+    font-size: 8rem;
+  }
+  .duo-label strong {
+    font-size: 10rem;
+  }
+  .duo-scenery {
+    height: 51rem;
+  }
+  .duo-steps li {
+    font-size: 9.5rem;
+  }
+  .duo-steps {
+    gap: 5rem;
+  }
+  .duo-title {
+    height: 53rem;
+  }
+}
+.voyage-touch .art-buttons [data-action='retry'] {
+  width: 29rem;
+  height: 28rem;
+  min-width: 32px;
+  min-height: 32px;
+}
+.pilot-controls #pilot-action {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 29rem;
+  font-size: 7rem;
+}
+.navigation .bay-mini[data-action='duos'] {
+  color: #afffdf;
+  border-color: #143156;
+  background: #226b79;
+  box-shadow:
+    inset 0 1rem #4ca5ab,
+    inset 0 -2rem #124859;
+}
+@media (max-aspect-ratio: 4/5) {
+  .voyage-touch .art-buttons [data-action='retry'] {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .pilot-controls #pilot-action {
+    font-size: 7.3rem;
+    min-width: 26rem;
+  }
+  .pilot-controls #step-indicator {
+    width: 21rem;
+    font-size: 7.3rem;
+  }
+  .watch.pilot-controls {
+    max-width: 98vw;
+    padding-inline: 2rem;
+    gap: 1.3rem;
+  }
+}

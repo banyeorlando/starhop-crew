@@ -1,0 +1,1053 @@
+/* The journey keeps the same 270-unit canvas grid and stepped silhouettes as the arcade. */
+.bay-veil {
+  background: radial-gradient(ellipse at 45% 34%, #12355f77, #0b143de3);
+}
+.bay-veil .dialog {
+  padding: 10rem 12rem 12rem;
+  background: linear-gradient(#293f71 0 25rem, #1e2b55 25rem 26rem, #20325c 26rem);
+  box-shadow:
+    inset 0 0 0 1rem #648cc1,
+    inset 0 3rem #4266a1,
+    inset 0 -4rem #111f42;
+  gap: 6rem;
+  max-width: 96vw;
+}
+.bay-veil .dialog h2 {
+  font-size: 13rem;
+  margin-bottom: 5rem;
+  letter-spacing: 1rem;
+}
+.bay-veil .dialog h3 {
+  font-weight: 400;
+  font-size: 10rem;
+  color: var(--sky);
+  margin: 0;
+}
+.bay-veil .dialog p {
+  text-align: left;
+  margin: 0;
+  font-size: 8rem;
+  line-height: 1.45;
+}
+.bay-veil .dialog > .square {
+  top: 4rem;
+  right: 5rem;
+}
+.bay-veil .dialog .volatile {
+  color: #ffd292;
+}
+.bay-prop {
+  display: inline-block;
+  width: 18rem;
+  height: 21.6rem;
+  margin-top: -4rem;
+  background-size: 800% 500%;
+  image-rendering: pixelated;
+  background-repeat: no-repeat;
+  flex: none;
+}
+.bay-mini,
+.member,
+.exp-bottom,
+.chart-line,
+.chart-footer,
+.bay-tally,
+.bay-tally span,
+.exp-actions,
+.bay-party,
+.bay-lead,
+.mission,
+.log-cargo span,
+.exp-manual div,
+.exp-manual h3 {
+  display: flex;
+  align-items: center;
+}
+.exp-bottom {
+  width: 100%;
+  gap: 8rem;
+  justify-content: center;
+  margin-top: 2rem;
+}
+.exp-bottom .button {
+  font-size: 11rem;
+  height: 26rem;
+}
+.bay-mini {
+  padding: 5rem 7rem 6rem;
+  justify-content: center;
+  font-size: 8.5rem;
+  background: #40598c;
+  color: #eaf8ff;
+  border: 1rem solid #132044;
+  box-shadow:
+    inset 0 1rem #658cc2,
+    inset 0 -2rem #263b67;
+  clip-path: var(--small-cut);
+  text-shadow: 0 1rem #25335d;
+  gap: 3rem;
+}
+.bay-mini:enabled:is(:hover, :focus-visible),
+.member:is(:hover, :focus-visible),
+.stop:is(:hover, :focus-visible) {
+  filter: brightness(1.18);
+  border-color: #fff;
+  outline: none;
+}
+.bay-mini:active {
+  transform: translateY(1rem);
+}
+.exp-depart {
+  width: 369rem;
+}
+.exp-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 8rem;
+  width: 100%;
+}
+.exp-story,
+.exp-select,
+.roster {
+  display: flex;
+  flex-direction: column;
+  gap: 4rem;
+}
+.exp-story,
+.exp-select {
+  justify-content: space-between;
+}
+.exp-banner {
+  display: block;
+  width: 100%;
+  aspect-ratio: 480/210;
+  object-fit: cover;
+  clip-path: var(--small-cut);
+  box-shadow: 0 1rem #4e74a0;
+}
+.exp-story {
+  background: #132448;
+  padding: 4rem;
+  clip-path: var(--cut);
+}
+.exp-story p {
+  margin-inline: 2rem !important;
+  padding: 2rem 1rem;
+}
+.exp-numbers,
+.exp-select p {
+  color: #a9c6f5;
+  text-align: center !important;
+  font-size: 7.5rem !important;
+}
+.exp-numbers {
+  color: var(--sky);
+  padding: 2rem 0;
+}
+.portrait {
+  width: 27rem;
+  height: 27rem;
+  flex: none;
+  display: block;
+  background-size: auto 100%;
+  image-rendering: pixelated;
+  animation: idle steps(11) 0.75s infinite;
+}
+.member {
+  padding: 0 5rem 2rem 2rem;
+  min-height: 30rem;
+  border: 1rem solid #0f1937;
+  background: #304373;
+  box-shadow:
+    inset 0 1rem #617eac,
+    inset 0 -2rem #19274a;
+  clip-path: var(--small-cut);
+  justify-content: flex-start;
+  gap: 3rem;
+  text-align: left;
+  font-size: 8.5rem;
+}
+.member span {
+  flex: 1;
+}
+.member em {
+  font-style: normal;
+  color: #c0d0f7;
+  font-size: 7rem;
+}
+.member strong {
+  font-weight: 400;
+  color: var(--tag);
+  font-size: 10rem;
+}
+.member small {
+  display: block;
+  color: #d2e4ff;
+  font-size: 6.9rem;
+  margin-top: 1rem;
+  letter-spacing: -0.1rem;
+}
+.member[aria-pressed='true'] {
+  border-color: #88eee1;
+  background: #275273;
+}
+.member.leader {
+  border-color: var(--honey);
+  background: #444d7a;
+}
+.member[aria-pressed='true'] em {
+  color: var(--sky);
+}
+.member.leader em {
+  color: var(--honey);
+}
+.bay-tally {
+  width: 100%;
+  justify-content: space-evenly;
+  font-size: 8.5rem;
+  gap: 2rem;
+  color: #f4f8ff;
+}
+.bay-tally .icon {
+  width: 9rem;
+  height: 9rem;
+  margin-right: 2rem;
+  color: #90eaff;
+}
+.bay-tally .bay-prop {
+  width: 12rem;
+  height: 14.4rem;
+  margin-right: 1rem;
+}
+.exp-story .bay-tally {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  font-size: 7rem;
+}
+.bay-win {
+  width: 249rem;
+}
+.bay-win .bay-tally {
+  font-size: 7.3rem;
+}
+.bay-pause {
+  width: 199rem;
+}
+.exp-actions {
+  flex-direction: column;
+  gap: 6rem;
+  width: 100%;
+}
+.bay-veil .exp-actions p {
+  text-align: center;
+  font-size: 8.2rem;
+  color: #e3f4ff;
+}
+.exp-actions .button {
+  width: 123rem;
+}
+.exp-actions > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3rem;
+  width: 100%;
+}
+.exp-actions small,
+.exp-manual small {
+  color: #acccf7;
+  font-size: 7rem;
+}
+.exp-actions > .bay-mini {
+  padding: 2rem 5rem 4rem;
+  background: none;
+  color: var(--sky);
+  border: none;
+  box-shadow: none;
+}
+.manual-dialog {
+  width: 240rem;
+}
+.exp-manual div {
+  gap: 3rem;
+  margin: 4rem 0;
+  font-size: 8.5rem;
+}
+.exp-manual div span {
+  margin-left: auto;
+}
+.exp-manual h3 {
+  margin: 7rem 0 4rem !important;
+  padding: 6rem 0 1rem;
+  gap: 4rem;
+  border-top: 1rem solid #5875a0;
+}
+.bay-veil .exp-manual p {
+  margin: 3rem 0;
+}
+.log-dialog {
+  width: 320rem;
+}
+.log-list {
+  display: grid;
+  grid-template-columns: 1fr 1.32fr;
+  gap: 6rem;
+  width: 100%;
+}
+.log-list section {
+  background: #15264a;
+  clip-path: var(--small-cut);
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  padding: 4rem;
+}
+.mission {
+  font-size: 8.5rem;
+  background: #20325b;
+  clip-path: var(--small-cut);
+  padding: 2rem 3rem;
+  gap: 3rem;
+}
+.mission .icon,
+.mission b {
+  margin-left: auto;
+  width: 8rem;
+  height: 8rem;
+  color: var(--honey);
+}
+.mission small {
+  display: block;
+  font-size: 7rem;
+  color: #a2c5f7;
+}
+.mission .bay-prop {
+  width: 15rem;
+  height: 18rem;
+}
+.complete {
+  color: #9ff8cc;
+}
+.log-list .log-cargo {
+  justify-content: space-evenly;
+}
+.log-cargo h3 {
+  font-size: 8.5rem !important;
+  padding-left: 3rem;
+}
+.log-cargo > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3rem 1rem;
+}
+.log-cargo span {
+  gap: 1rem;
+  font-size: 7rem;
+  color: #a6c2ed;
+}
+.log-cargo .bay-prop {
+  width: 14rem;
+  height: 16.8rem;
+  margin-top: -3rem;
+}
+.log-cargo .found {
+  color: #ffe679;
+}
+.chart-dialog {
+  width: 377rem;
+}
+.chart-line,
+.chart-footer {
+  width: 100%;
+  justify-content: space-between;
+  gap: 4rem;
+  font-size: 8.5rem;
+}
+.chart-line {
+  color: #c4defb;
+}
+.bay-chart {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  width: 100%;
+  height: 136rem;
+  background-color: #162c52;
+  background-image:
+    linear-gradient(to bottom, transparent 96%, #5ab9d512 96%),
+    linear-gradient(to right, transparent 96%, #5ab9d512 96%);
+  background-size: 16rem 16rem;
+  border: 1rem solid #101c39;
+  clip-path: var(--cut);
+  align-items: center;
+  justify-items: center;
+}
+.bay-chart > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.bay-chart line {
+  stroke: #496692;
+  stroke-width: 1.5;
+  stroke-dasharray: 2 2;
+}
+.bay-chart line.linked {
+  stroke: #63cbdc;
+  stroke-dasharray: none;
+}
+.bay-chart line.closed {
+  stroke: #b66c8a;
+}
+.bay-chart line.gold {
+  stroke: var(--honey);
+  stroke-width: 2;
+  stroke-dasharray: 5 1;
+}
+.stop {
+  width: 85%;
+  height: 79%;
+  display: flex;
+  position: relative;
+  gap: 0;
+  clip-path: var(--small-cut);
+  overflow: hidden;
+  border: 1rem solid #415a83;
+  color: #94add0;
+  background: #1b2a49;
+  font-size: min(7rem, 2.1vw);
+}
+.stop i {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0.42;
+  image-rendering: pixelated;
+}
+.stop span {
+  position: relative;
+  background: #0d1736cc;
+  width: 100%;
+  padding: 1rem 0;
+  align-self: flex-end;
+}
+.stop.charted {
+  border-color: #74c7cb;
+  color: #ebffff;
+}
+.stop.charted i {
+  opacity: 1;
+}
+.stop.route {
+  border-color: var(--honey);
+  color: #ffe77b;
+}
+.stop.here .icon {
+  position: absolute;
+  top: 1rem;
+  color: var(--honey);
+  transform: rotate(180deg);
+  height: 10rem;
+  width: 10rem;
+  filter: drop-shadow(0 1rem #112);
+}
+.stop[aria-pressed='true'] {
+  border: 1.6rem solid #fff;
+  color: #fff;
+}
+.stop[aria-pressed='true'] span {
+  background: #4763aa;
+}
+.chart-footer span {
+  flex: 1;
+  display: grid;
+  gap: 1rem;
+}
+.chart-footer small {
+  color: #bbe3ff;
+  font-size: 7rem;
+  line-height: 1.15;
+}
+.chart-footer strong {
+  font-weight: 400;
+  color: var(--honey);
+}
+.chart-legend {
+  color: #91bbff !important;
+  font-size: 7rem !important;
+}
+.bay-veil .chart-dialog {
+  gap: 4rem;
+  padding-bottom: 9rem;
+}
+.bay-party,
+.bay-echo {
+  top: max(32rem, calc(env(safe-area-inset-top) + 22rem));
+  background: #132346e8;
+  clip-path: var(--small-cut);
+  gap: 2rem;
+  height: 17rem;
+  padding: 0 3rem 1rem 0;
+}
+.bay-party .portrait {
+  width: 20rem;
+  height: 20rem;
+  margin-top: -3rem;
+}
+.bay-lead {
+  font-size: 8rem;
+  color: var(--tag);
+  gap: 1rem;
+}
+.bay-lead span {
+  width: 21rem;
+  text-align: center;
+  white-space: nowrap;
+}
+#ready-skill {
+  height: 1.5rem;
+  display: block;
+  margin-top: 1rem;
+  background: var(--tag);
+}
+.bay-second {
+  border-left: 1rem solid #4871a4;
+  padding: 1rem 0 0 2rem;
+}
+.bay-second .portrait {
+  width: 16rem;
+  height: 16rem;
+  margin-top: -2rem;
+}
+.bay-echo {
+  top: max(52rem, calc(env(safe-area-inset-top) + 42rem));
+  font-size: 7.5rem;
+  padding: 3rem;
+  height: auto;
+  color: #8afbf3;
+}
+.bay-echo:empty {
+  display: none;
+}
+.bay-objective {
+  min-width: 86rem;
+}
+.bay-objective b {
+  margin-right: 0;
+  color: white;
+}
+.bay-objective #mission {
+  color: var(--honey);
+}
+.bay-objective .track i {
+  background: var(--sky);
+}
+.bay-keys {
+  display: flex;
+  gap: 6rem;
+  position: absolute;
+  bottom: max(6rem, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3rem 6rem 4rem;
+  clip-path: var(--small-cut);
+  background: #0d1c3fd9;
+  font-size: 7rem;
+  white-space: nowrap;
+  color: #cbe6fe;
+  pointer-events: none;
+}
+.bay-keys kbd {
+  margin-right: 2rem;
+  padding: 0 2rem 1rem;
+}
+.tip.bay-tip {
+  bottom: max(24rem, calc(env(safe-area-inset-bottom) + 18rem));
+  color: #fefde3;
+  max-width: 75vw;
+  top: auto;
+}
+.bay-tip kbd {
+  color: #1a2a53;
+  background: var(--honey);
+  box-shadow: inset 0 -1.5rem #f9ae3a;
+}
+.voyage-touch {
+  justify-content: space-between;
+  align-items: flex-end;
+}
+.movement,
+.art-buttons {
+  display: grid;
+  align-items: end;
+  gap: 3rem;
+}
+.movement {
+  grid-template-columns: repeat(2, auto);
+}
+.voyage-touch button[data-pad] {
+  width: 29rem;
+  height: 28rem;
+  min-width: 32px;
+  min-height: 32px;
+  margin: 0;
+  background: #12244dbc;
+  font-size: 8rem;
+  text-shadow: 0 1rem #15264a;
+}
+.voyage-touch .movement button[data-pad='drop'] {
+  grid-row: 1;
+  grid-column: 1/3;
+  justify-self: center;
+}
+.voyage-touch button[data-pad='left'],
+.voyage-touch button[data-pad='right'] {
+  height: 32rem;
+  width: 34rem;
+}
+.art-buttons {
+  grid-template-columns: repeat(3, auto);
+}
+.art-buttons button[data-pad='echo'] {
+  grid-column: 2;
+}
+.voyage-touch button[data-pad='jump'] {
+  width: 32rem;
+  height: 32rem;
+  background: #eb922bde;
+}
+.voyage-touch button[data-pad='interact'].usable {
+  background: #147366f2;
+  border-color: var(--sky);
+}
+.voyage-touch button[data-pad='echo'].recording {
+  background: #b83666de;
+}
+.voyage-touch button[data-pad='skill'] {
+  background: #4848a1d9;
+}
+.voyage-touch button[data-pad]:active {
+  background: #77a845;
+}
+.pilot-controls {
+  white-space: nowrap;
+  gap: 3rem;
+  padding: 3rem;
+}
+.pilot-controls .bay-mini {
+  font-size: 8rem;
+  padding: 4rem;
+}
+.pilot-controls span {
+  width: 26rem;
+}
+@media (any-pointer: coarse), (max-width: 510px), (max-height: 460px) {
+  .bay-keys {
+    display: none;
+  }
+  .tip.bay-tip {
+    bottom: max(8rem, env(safe-area-inset-bottom));
+    max-width: calc(100vw - 220rem);
+    font-size: 7rem;
+  }
+}
+@media (max-aspect-ratio: 7/5) {
+  .exp-depart .exp-split {
+    grid-template-columns: 1.15fr 1fr;
+    gap: 5rem;
+  }
+  .member {
+    padding-right: 2rem;
+    gap: 1rem;
+    font-size: 7.6rem;
+  }
+  .member small {
+    font-size: 6.4rem;
+  }
+  .bay-veil .exp-depart {
+    padding-inline: 7rem;
+  }
+  .member .portrait {
+    width: 23rem;
+    height: 23rem;
+  }
+  .bay-veil .exp-depart .member strong {
+    font-size: 8.5rem;
+  }
+  .member em {
+    font-size: 6rem;
+  }
+  .stop {
+    width: 90%;
+  }
+  .stop span {
+    font-size: 2.1vw;
+  }
+  .chart-legend {
+    font-size: 6.5rem !important;
+  }
+  .bay-veil .log-dialog {
+    padding-inline: 7rem;
+  }
+  .log-list {
+    grid-template-columns: 1fr 1.23fr;
+    gap: 3rem;
+  }
+}
+@media (max-aspect-ratio: 11/10) {
+  .bay-veil .dialog p {
+    font-size: 7.5rem;
+  }
+  .bay-party {
+    top: max(32rem, calc(env(safe-area-inset-top) + 22rem));
+  }
+  .bay-objective {
+    top: max(8rem, env(safe-area-inset-top));
+    font-size: 7.8rem;
+    min-width: 67rem;
+    padding-inline: 3rem;
+  }
+  .bay-objective #mission {
+    font-size: 7rem;
+  }
+  .voyaging #ui > .tools {
+    gap: 2rem;
+    right: max(6rem, env(safe-area-inset-right));
+  }
+  .voyaging .tools .square {
+    width: 19rem;
+    height: 20rem;
+  }
+  .member small {
+    font-size: 6.2rem;
+  }
+  .tip.bay-tip {
+    bottom: 81rem;
+    max-width: 77vw;
+    font-size: 8.2rem;
+  }
+  .bay-veil .chart-dialog {
+    padding-inline: 6rem;
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  .exp-depart .exp-split {
+    grid-template-columns: 1fr;
+    gap: 8rem;
+  }
+  .exp-depart .roster {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .exp-depart .member {
+    min-height: 40rem;
+    padding-inline: 2rem;
+  }
+  .exp-depart .exp-select p {
+    margin: 2rem 0 !important;
+  }
+  .exp-depart .member em {
+    position: absolute;
+    right: 2rem;
+    top: 2rem;
+  }
+  .exp-depart .member {
+    position: relative;
+  }
+  .exp-story .bay-tally {
+    grid-template-columns: repeat(4, max-content);
+  }
+  .exp-depart .member .portrait {
+    width: 26rem;
+    height: 26rem;
+  }
+  .bay-veil .exp-depart p {
+    font-size: 8.5rem;
+  }
+  .bay-chart {
+    height: 178rem;
+  }
+  .bay-veil .chart-dialog {
+    gap: 7rem;
+  }
+  .bay-tally {
+    font-size: 7.6rem;
+  }
+  .bay-veil .log-dialog {
+    gap: 7rem;
+  }
+  .log-list {
+    grid-template-columns: 1fr;
+  }
+  .log-list section:first-child {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .log-list section.log-cargo {
+    padding: 8rem;
+    gap: 6rem;
+  }
+  .log-cargo span {
+    font-size: 8.4rem;
+  }
+  .log-cargo .bay-prop {
+    width: 18rem;
+    height: 21.6rem;
+  }
+  .chart-line {
+    font-size: 7.7rem;
+  }
+  .tip.bay-tip {
+    font-size: 9rem;
+  }
+}
+@media (max-width: 380px) and (min-aspect-ratio: 4/5) {
+  .tip.bay-tip {
+    max-width: 85vw;
+  }
+}
+.itinerary-dialog {
+  width: min(96vw, 315rem);
+}
+.exp-itinerary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3rem;
+  width: 100%;
+}
+.exp-itinerary .bay-mini {
+  font-size: 8rem;
+  height: 27rem;
+  padding-inline: 2rem;
+}
+@media (max-aspect-ratio: 3/4) {
+  .exp-itinerary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .exp-itinerary .bay-mini {
+    height: 31rem;
+  }
+}
+.tiny-fruit {
+  width: 16rem;
+  height: 16rem;
+  background-size: auto 100%;
+  image-rendering: pixelated;
+  margin: -3rem 0;
+}
+.arcade-links {
+  display: flex;
+  gap: 4rem;
+}
+.arcade-links .button {
+  width: 83rem;
+  height: 23rem;
+  font-size: 9.5rem;
+  letter-spacing: 0;
+  gap: 3rem;
+}
+.arcade-links .icon {
+  width: 9rem;
+  height: 9rem;
+}
+.embark-button {
+  width: 142rem;
+}
+.embark-button.primary::after {
+  box-shadow:
+    -1rem 1rem #fffbd4,
+    126rem 18rem #ffe278;
+}
+.log-cargo .treasure {
+  display: inline-block;
+  width: 15rem;
+  height: 15rem;
+  background-size: 800% 100%;
+  image-rendering: pixelated;
+  flex: none;
+}
+.tip.bay-tip.pilot-tip {
+  bottom: max(36rem, calc(env(safe-area-inset-bottom) + 32rem));
+  width: max-content;
+  max-width: 90vw;
+  top: auto;
+  padding: 2rem 5rem;
+}
+.log-dialog .storm-medal {
+  color: var(--honey) !important;
+}
+.bay-veil .log-dialog {
+  gap: 4rem;
+}
+.bay-veil .log-dialog .exp-bottom {
+  margin-top: 0;
+}
+@media (max-aspect-ratio: 1/1) {
+  .bay-party.hud,
+  .bay-echo.hud {
+    flex-direction: row;
+    align-items: center;
+  }
+  .bay-party.hud {
+    top: max(52rem, calc(env(safe-area-inset-top) + 43rem));
+  }
+  .bay-echo.hud {
+    top: max(73rem, calc(env(safe-area-inset-top) + 64rem));
+  }
+  .voyaging .bay-tip {
+    max-width: 89vw;
+  }
+  .tip.bay-tip:not(.pilot-tip) {
+    bottom: calc(max(23rem, env(safe-area-inset-bottom)) + max(28rem, 40px) + max(32rem, 40px) + 8rem);
+  }
+  .tip.bay-tip.pilot-tip {
+    bottom: max(46rem, calc(env(safe-area-inset-bottom) + 42rem));
+  }
+  .exp-bottom .button:not(.square) {
+    width: 98rem;
+    height: 27rem;
+    font-size: 10rem;
+  }
+  .exp-bottom .bay-mini {
+    font-size: 8.6rem;
+    padding: 6rem 4rem;
+  }
+  .exp-bottom {
+    gap: 5rem;
+  }
+  .bay-win .exp-bottom .button:not(.square) {
+    width: 82rem;
+  }
+  .manual-dialog .exp-manual p {
+    font-size: 8.8rem;
+    line-height: 1.5;
+  }
+  .bay-party.hud .portrait,
+  .bay-echo.hud {
+    flex-shrink: 0;
+  }
+  .pilot-controls {
+    gap: 1.5rem;
+  }
+  .watch.pilot-controls .bay-mini {
+    font-size: 8rem;
+    height: 24rem;
+    padding-inline: 3.5rem;
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  .stop span {
+    font-size: 2.5vw;
+    min-height: 10rem;
+  }
+  .bay-chart {
+    height: 182rem;
+  }
+  .bay-veil .log-dialog {
+    gap: 7rem;
+  }
+  .exp-depart .member small {
+    font-size: 7.3rem;
+    line-height: 1.35;
+  }
+  .exp-depart .member {
+    min-height: 47rem;
+  }
+  .exp-depart .member em {
+    font-size: 6.7rem;
+  }
+  .exp-depart .exp-select p {
+    font-size: 8.5rem !important;
+  }
+  .voyage-touch button[data-pad] {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+.workshop-link {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 3rem;
+  bottom: max(10rem, env(safe-area-inset-bottom));
+  right: max(10rem, env(safe-area-inset-right));
+  background: #152143b8;
+  padding: 3rem 6rem;
+  clip-path: var(--small-cut);
+  font-size: 8rem;
+  text-decoration: none;
+  text-shadow: 0 1rem var(--ink);
+}
+.workshop-link:is(:focus-visible, :hover) {
+  color: var(--honey);
+}
+.workshop-link svg {
+  width: 9rem;
+  height: 9rem;
+}
+@media (max-aspect-ratio: 1/1) {
+  .workshop-link {
+    bottom: max(16rem, env(safe-area-inset-bottom));
+    font-size: 10rem;
+    right: calc(50% - 77rem);
+  }
+  .home ~ .how {
+    left: calc(50% - 40rem);
+  }
+}
+@media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 6/5) {
+  .exp-select .member {
+    padding: 1rem 3rem 1rem 2rem;
+    gap: 2rem;
+  }
+  .exp-select .member em {
+    font-size: 6.6rem;
+  }
+  .exp-select .member .portrait {
+    width: 21rem;
+    height: 21rem;
+  }
+}
+
+/* Keep both character groups visible when the chasm is narrower than the
+   horizontal menu. Tall phone screens have room above the party. */
+@media (min-aspect-ratio: 2/3) and (max-aspect-ratio: 3/2) {
+  .home {
+    padding-bottom: 9rem;
+    gap: 4rem;
+  }
+  .home h1 {
+    margin-bottom: 3rem;
+  }
+  .home h1 img {
+    width: min(74vw, 205rem);
+  }
+  .home .button.embark-button.primary {
+    width: 109rem;
+    height: 29rem;
+  }
+  .home .embark-button.primary::after {
+    box-shadow:
+      -1rem 1rem #fffbd4,
+      94rem 17rem #ffe278;
+  }
+  .home .arcade-links {
+    flex-direction: column;
+    gap: 3rem;
+  }
+  .home .arcade-links .button:not(.square) {
+    width: 109rem;
+    height: 24rem;
+    font-size: 10rem;
+  }
+}
+@media (min-aspect-ratio: 3/2) {
+  .home .arcade-links .button.continue {
+    white-space: nowrap;
+    font-size: 8.2rem;
+    gap: 2rem;
+  }
+}

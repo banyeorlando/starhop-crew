@@ -38,11 +38,12 @@ export function readSave(raw: string | null): Profile {
       entry.stars < 1 ||
       entry.stars > 3 ||
       !Number.isFinite(entry.time) ||
-      entry.time <= 0
+      entry.time < 0
     )
       return
     const id = typeof entry.id === 'string' ? entry.id : 'base/' + (old.length === 5 ? five[index] : index)
     const crown = entry.stars === 3 && Number.isFinite(entry.crown) && entry.crown > 0 ? entry.crown : 0
+    if (!entry.time && !crown) return
     scores.set(id, { id, stars: entry.stars, time: entry.time, crown })
   })
   const profile: Profile = {
@@ -80,7 +81,7 @@ export function remember(profile: Profile, index: number) {
 export function record(profile: Profile, index: number, stars: number, time: number, trial = false) {
   const entry = profile.records[index]
   entry.stars = Math.max(entry.stars, stars)
-  entry.time = Math.min(entry.time || time, time)
+  if (!trial) entry.time = Math.min(entry.time || time, time)
   if (trial && stars === 3) entry.crown = Math.min(entry.crown || time, time)
   const mode = levels[index].mode
   const firstMissing = byMode[mode].find((i) => !(trial ? profile.records[i].crown : profile.records[i].stars))
@@ -101,10 +102,16 @@ export function earned(profile: Profile, mode: Mode) {
   return totals(profile, mode).stars >= TRAIL_STARS
 }
 
+// All recorded times are multiples of 1/120 s. Round once before splitting
+// the digits so a result at 59.999... s carries into the next minute.
+const centiseconds = (time: number) => Math.round(time * 100 + 1e-6)
+export const secondsText = (time: number) => (centiseconds(time) / 100).toFixed(2)
+
 export function clock(time: number, precise = false) {
-  const seconds = Math.floor(time)
+  const ticks = centiseconds(time)
+  const seconds = precise ? Math.floor(ticks / 100) : Math.floor(time)
   return (
     [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, '0')).join(':') +
-    (precise ? '.' + String(Math.floor(time * 100) % 100).padStart(2, '0') : '')
+    (precise ? '.' + String(ticks % 100).padStart(2, '0') : '')
   )
 }

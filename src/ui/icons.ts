@@ -1,4 +1,13 @@
 const paths = {
+  gear: 'M6 0h4v2h2V1h2v1h1v2h-1v2h2v4h-2v2h1v2h-1v1h-2v-1h-2v2H6v-2H4v1H2v-1H1v-2h1v-2H0V6h2V4H1V2h1V1h2v1h2zM6 4v1H5v1H4v4h1v1h1v1h4v-1h1v-1h1V6h-1V5h-1V4zM7 7h2v2H7z',
+  workshop: 'M0 3h7v6H0zM8 3h7v6H8zM0 10h3v4H0zm4 0h7v4H4zm8 0h3v4h-3zM2 1h3v1H2zm8 0h3v1h-3z',
+  anchor:
+    'M6 0h4v1h1v4h-1v1H9v1h3v2H9v5h2v-1h1v-2h-2l3-3 3 3h-2v2h-1v1h-2v1H9v1H7v-1H5v-1H3v-1H2v-2H0l3-3 3 3H4v2h1v1h2V9H4V7h3V6H6V5H5V1h1zM7 2v2h2V2z',
+  map: 'M0 3h2V2h2V1h2v1h2v1h2V2h2V1h4v12h-2v1h-2v1h-2v-1H8v-1H6v-1H4v1H2v1H0zM3 4v7h1v-1h1V3H4v1zm4 0v7h2v1h1V5H8V4zm5 0v8h1v-1h1V3h-1v1z',
+  replay:
+    'M0 2h16v12H0zM2 4v2h2V4zm0 3v2h2V7zm0 3v2h2v-2zm10-6v2h2V4zm0 3v2h2V7zm0 3v2h2v-2zM6 5v6h2v-1h2V9h1V7h-1V6H8V5z',
+  swap: 'M9 1h2v1h1v1h1v1h2v1h-2v2h-1v1H9V6H1V3h8zM7 15H5v-1H4v-1H3v-1H1v-1h2V9h1V8h3v2h8v3H7z',
+  ghost: 'M5 1h6v1h2v2h1v2h1v9h-3v-2H9v2H7v-2H4v2H1V6h1V4h1V2h2zM4 6v4h2V6zm6 0v4h2V6z',
   crown: 'M0 4h2v1h1v1h2V5h1V4h1V2h2v2h1v1h1v1h2V5h1V4h2v3h-1v3h-1v2H2v-2H1V7H0zM2 13h12v2H2z',
   play: 'M3 1h2v1h2v1h2v1h2v1h2v1h1v3h-1v1h-2v1H9v1H7v1H5v1H3z',
   levels: 'M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z',

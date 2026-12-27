@@ -14,6 +14,7 @@ export function fileFor(name: string) {
 // In a portable build the same asset paths resolve to in-memory URLs.
 const element = typeof document === 'undefined' ? null : document.getElementById('resources')
 const embedded: Record<string, string> | null = element ? JSON.parse(element.textContent ?? '{}') : null
+export const portable = !!embedded
 const urls = new Map<string, string>()
 
 export function asset(name: string): string {

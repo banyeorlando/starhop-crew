@@ -32,6 +32,7 @@ export interface Rules {
   prepare?: (run: Run) => void
   beforeMove?: (run: Run) => void
   contact?: (run: Run, previousFeet: number) => boolean
+  canReach?: (run: Run, point: Point) => boolean
   allowToken?: (run: Run, index: number) => boolean
   onToken?: (run: Run, index: number) => void
   exitOpen?: (run: Run) => boolean
