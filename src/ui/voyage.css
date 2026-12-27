@@ -1011,3 +1011,43 @@
     height: 21rem;
   }
 }
+
+/* Keep both character groups visible when the chasm is narrower than the
+   horizontal menu. Tall phone screens have room above the party. */
+@media (min-aspect-ratio: 2/3) and (max-aspect-ratio: 3/2) {
+  .home {
+    padding-bottom: 9rem;
+    gap: 4rem;
+  }
+  .home h1 {
+    margin-bottom: 3rem;
+  }
+  .home h1 img {
+    width: min(74vw, 205rem);
+  }
+  .home .button.embark-button.primary {
+    width: 109rem;
+    height: 29rem;
+  }
+  .home .embark-button.primary::after {
+    box-shadow:
+      -1rem 1rem #fffbd4,
+      94rem 17rem #ffe278;
+  }
+  .home .arcade-links {
+    flex-direction: column;
+    gap: 3rem;
+  }
+  .home .arcade-links .button:not(.square) {
+    width: 109rem;
+    height: 24rem;
+    font-size: 10rem;
+  }
+}
+@media (min-aspect-ratio: 3/2) {
+  .home .arcade-links .button.continue {
+    white-space: nowrap;
+    font-size: 8.2rem;
+    gap: 2rem;
+  }
+}
