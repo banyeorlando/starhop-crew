@@ -1,0 +1,133 @@
+export const LAYOUT_KEY = 'starhop-crew.settings.1'
+export const defaults = {
+  left: 'KeyA',
+  right: 'KeyD',
+  jump: 'KeyW',
+  drop: 'KeyS',
+  skill: 'KeyX',
+  swap: 'KeyQ',
+  echo: 'KeyC',
+  interact: 'KeyE',
+}
+export type Action = keyof typeof defaults
+export const names: Record<Action, string> = {
+  left: '左移',
+  right: '右移',
+  jump: '跳跃',
+  drop: '下穿',
+  skill: '技能',
+  swap: '换人',
+  echo: '回声',
+  interact: '互动',
+}
+export const actions = Object.keys(defaults) as Action[]
+export interface Settings {
+  keys: Record<Action, string>
+  music: number
+  effects: number
+  shake: boolean
+}
+const allowed = (key: string) =>
+  /^(Key[A-Z]|Digit\d)$/.test(key) && !['KeyM', 'KeyR', 'KeyP', 'KeyT'].includes(key)
+const volume = (n: unknown) =>
+  typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100 ? Math.round(n) : 70
+
+export function readSettings(raw: string | null): Settings {
+  const base = { keys: { ...defaults }, music: 70, effects: 70, shake: true }
+  try {
+    const v = JSON.parse(raw ?? 'null')
+    if (
+      v?.keys &&
+      actions.every((k) => typeof v.keys[k] === 'string' && allowed(v.keys[k])) &&
+      new Set(actions.map((k) => v.keys[k])).size === actions.length
+    ) {
+      for (const k of actions) base.keys[k] = v.keys[k]
+    }
+    base.music = volume(v?.music)
+    base.effects = volume(v?.effects)
+    base.shake = v?.shake !== false
+  } catch {
+    /* Keep defaults. */
+  }
+  return base
+}
+
+export function remap(settings: Settings, button: Action, code: string) {
+  if (!allowed(code)) return false
+  const taken = actions.find((k) => settings.keys[k] === code)
+  if (taken) settings.keys[taken] = settings.keys[button]
+  settings.keys[button] = code
+  return true
+}
+export function keyName(p: Settings, k: Action) {
+  return p.keys[k].replace(/^(Key|Digit)/, '')
+}
+
+// Translate remapped buttons back to the stable action codes used by the
+// simulation. Key releases are still tracked by physical device and key.
+export function keyboardCode(p: Settings, code: string) {
+  const assigned = actions.find((k) => p.keys[k] === code)
+  if (assigned) return defaults[assigned]
+  return Object.values(defaults).includes(code) ? '' : code
+}
+
+export interface GamepadState {
+  axes: readonly number[]
+  buttons: readonly { pressed: boolean }[]
+}
+const gamepadKeys = [
+  'Space',
+  'KeyE',
+  'KeyX',
+  'KeyQ',
+  'KeyC',
+  'Tab',
+  '',
+  '',
+  '',
+  'Escape',
+  '',
+  '',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+]
+export function readGamepad(p: GamepadState | null) {
+  const held = new Set<string>()
+  if (p) {
+    gamepadKeys.forEach((k, i) => {
+      if (k && p.buttons[i]?.pressed) held.add(k)
+    })
+    if (p.axes[0] < -0.43) held.add('ArrowLeft')
+    if (p.axes[0] > 0.43) held.add('ArrowRight')
+    if (p.axes[1] < -0.61) held.add('ArrowUp')
+    if (p.axes[1] > 0.61) held.add('ArrowDown')
+  }
+  return held
+}
+
+export class PadEdges {
+  private last = new Set<string>()
+  poll(p: GamepadState | null, dispatch: (code: string, down: boolean) => void) {
+    const next = readGamepad(p)
+    this.last.forEach((k) => {
+      if (!next.has(k)) dispatch(k, false)
+    })
+    next.forEach((k) => {
+      if (!this.last.has(k)) dispatch(k, true)
+    })
+    this.last = next
+  }
+}
+
+function translated(key: string, p: Settings) {
+  const action = actions.find((a) => defaults[a] === 'Key' + key)
+  return action ? keyName(p, action) : key
+}
+export function withKeys(markup: string, p: Settings) {
+  return markup.replace(/<kbd>([A-Z])<\/kbd>/g, (_, key: string) => '<kbd>' + translated(key, p) + '</kbd>')
+}
+export function actionHint(label: string, p: Settings) {
+  return label.replace(/[XCEQ]/g, (key) => translated(key, p))
+}

@@ -1,0 +1,81 @@
+import { actions, keyName, names, type Settings, type Action } from '../game/devices.ts'
+import { square } from './screens.ts'
+import { icon } from './icons.ts'
+
+export type TabName = 'keys' | 'mix' | 'backup'
+export const tabs = { keys: '操作', mix: '声音与画面', backup: '存档与录像' }
+const escape = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+function help(settings: Settings, editing?: Action) {
+  return `<div class="option-actions">${actions.map((k) => `<button data-action="bind-${k}" aria-pressed="${editing === k}">${names[k]}<kbd>${editing === k ? '…' : keyName(settings, k)}</kbd></button>`).join('')}</div>
+ <p class="key-note">${editing ? '请按字母或数字键，Esc 取消。重复键将互换。' : '点选动作可改键。方向键、空格、Shift 仍可使用。'}</p>
+ <div class="pad-note"><b>${icon('gamepad')} 标准手柄</b>
+ <p>左摇杆或十字键移动，A 跳跃，B 互动，X 技能，Y 换人。</p>
+ <p>LB 回声，RB 海图，Start 暂停。菜单按 A 确认，B 返回。</p>
+ </div>
+ <button data-action="restore-keys" class="bay-mini">恢复默认按键</button>`
+}
+function mixer(p: Settings) {
+  return `<div class="mixers">${(['music', 'effects'] as const)
+    .map(
+      (id) => `<label>${id === 'music' ? '背景音乐' : '动作音效'}
+ <input type="range" id="${id}" min="0" max="100" step="5" value="${p[id]}"><output for="${id}">${p[id]}%</output></label>`,
+    )
+    .join('')}
+ <button data-action="shake" aria-pressed="${p.shake}">镜头震动<span>${p.shake ? '开' : '关'}</span></button></div>
+ <p>音量分别控制曲目与操作音效，快捷键 M 可一键静音。</p>`
+}
+function backup(preview: boolean) {
+  return `<p>把进度带到另一台设备，包括经典成绩和最佳录像、海湾探索、试炼勋章与尾迹。工坊草稿从工坊单独导出。</p>
+ <div class="save-actions"><button class="bay-mini" data-action="save-file">${icon('flag')}导出存档</button>
+ <button class="bay-mini" data-action="load-file">${icon('replay')}导入存档</button>
+ <input type="file" accept=".json,application/json" id="progress-file" hidden></div>
+ ${preview ? '<div class="save-actions"><button data-action="merge" class="bay-mini">确认合并</button><button class="bay-mini" data-action="cancel-merge">取消</button></div>' : '<p class="key-note">只在当前设备处理。导入前会预览变化，合并保留较好的成绩。</p>'}`
+}
+export function optionsView(settings: Settings, tab: TabName, editing?: Action, notice = '', preview = false) {
+  return `<div class="veil"><section class="dialog preferences" role="dialog" aria-label="游戏设置">${square('home', '返回首页', 'close')}<h2>游戏设置</h2>
+   <div class="trial-toggle option-tabs">${(Object.keys(tabs) as TabName[]).map((k) => `<button data-action="option-${k}" aria-pressed="${k === tab}">${tabs[k]}</button>`).join('')}</div>
+   <div class="option-body">${tab === 'keys' ? help(settings, editing) : tab === 'mix' ? mixer(settings) : backup(preview)}
+   <p class="option-notice" role="status">${escape(notice)}</p>
+   </div></section></div>`
+}
+
+// Spatial navigation keeps uneven card grids, bottom bars and chart nodes
+// usable from a D-pad. Tab navigation continues to use native document order.
+export function focusNeighbor(root: HTMLElement, key: string) {
+  const nodes = Array.from(
+    root.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input[type="range"]'),
+  ).filter((n) => n.offsetWidth && n.offsetHeight)
+  if (!nodes.length) return
+  const focused = nodes.find((n) => n === document.activeElement)
+  if (!focused) {
+    const first = nodes.find((n) =>
+      n.matches(
+        '.primary,.current,.here,.levelbar button[aria-pressed=true],.leader,.duo-card,.mode-card,.transport button,.exp-itinerary button,.option-tabs button[aria-pressed=true]',
+      ),
+    )
+    ;(first ?? nodes[0]).focus()
+    return
+  }
+  const center = (n: HTMLElement) => {
+    const rect = n.getBoundingClientRect()
+    return [(rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2]
+  }
+  const [x, y] = center(focused)
+  const horizontal = key === 'ArrowRight' || key === 'ArrowLeft'
+  const sign = key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 1
+  let least = Infinity
+  let best: HTMLElement | undefined
+  for (const n of nodes) {
+    if (n === focused) continue
+    const [nx, ny] = center(n)
+    const length = sign * (horizontal ? nx - x : ny - y)
+    if (length <= 2) continue
+    const side = Math.abs(horizontal ? ny - y : nx - x)
+    const score = length + side * 2.2 + (side > length * 1.5 ? 100 : 0)
+    if (score < least) {
+      best = n
+      least = score
+    }
+  }
+  best?.focus()
+}

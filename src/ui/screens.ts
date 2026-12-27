@@ -1,4 +1,4 @@
-import { asset } from '../art/resources.ts'
+import { asset, portable } from '../art/resources.ts'
 import { heroes } from '../game/heroes.ts'
 import {
   byMode,
@@ -17,18 +17,32 @@ import { type Profile, clock, earned, resume, totals, TRAIL_STARS } from '../gam
 import { icon, type Icon } from './icons.ts'
 
 export type Screen =
-  'home' | 'heroes' | 'honors' | 'help' | 'modes' | 'levels' | 'play' | 'demo' | 'pause' | 'lost' | 'finished'
+  | 'home'
+  | 'heroes'
+  | 'honors'
+  | 'help'
+  | 'modes'
+  | 'levels'
+  | 'play'
+  | 'demo'
+  | 'pause'
+  | 'lost'
+  | 'finished'
+  | 'practice-end'
 export interface Model {
   profile: Profile
   index: number
   run?: Run
   fullscreen: boolean
   reward?: Mode
+  cinema?: { last: boolean; best: boolean; racing: boolean; saved: boolean }
+  exercise?: boolean
+  review?: { label: string; paused: boolean; speed: number; frame: number; length: number }
 }
 
-const button = (action: string, label: string, symbol: Icon, style = '') =>
+export const button = (action: string, label: string, symbol: Icon, style = '') =>
   `<button class="button ${style}" data-action="${action}">${icon(symbol)}<span>${label}</span></button>`
-const square = (action: string, label: string, symbol: Icon) =>
+export const square = (action: string, label: string, symbol: Icon) =>
   `<button class="button square" data-action="${action}" aria-label="${label}" title="${label}">${icon(symbol)}</button>`
 
 function stars(value: number) {
@@ -42,8 +56,9 @@ function modal(title: string, content: string, back = '', style = '') {
     ${back ? square(back, '返回', back === 'modes' ? 'back' : 'close') : ''}<h2>${title}</h2>${content}</section></div>`
 }
 
-export function tools(muted: boolean, fullscreen: boolean, playing: boolean) {
+export function tools(muted: boolean, fullscreen: boolean, playing: boolean, home = false) {
   return (
+    (home ? square('options', '游戏设置', 'gear') : '') +
     square('sound', muted ? '开启声音' : '静音', muted ? 'muted' : 'sound') +
     (typeof document === 'undefined' || document.fullscreenEnabled
       ? square('full', fullscreen ? '退出全屏' : '全屏', fullscreen ? 'shrink' : 'full')
@@ -63,15 +78,17 @@ function home(profile: Profile) {
   const { stars: sum, crowns, cleared } = totals(profile)
   const i = resume(profile)
   const continued = cleared || profile.bookmarks[profile.active]
-  const text = continued ? '继续 · ' + modeNames[profile.active] + ' ' + numberInMode(i) : '开始冒险'
+  const text = continued ? '继续 · ' + modeNames[profile.active] + ' ' + numberInMode(i) : '快速开始'
   return `<div class="wardrobe">${square('heroes', '选择角色', 'shirt')}
     <button class="collection" aria-label="小队荣誉" data-action="honors">${icon('star')}${sum}${icon('crown')}${crowns}</button></div>
     <div class="home">
       <h1><img src="${asset('scenery/title.png')}" alt="STARHOP CREW"><i></i><i></i><i></i><i></i></h1>
-      ${button('modes', '选择模式', 'levels', 'primary')}
-      ${button('start', text, profile.trial ? 'crown' : 'play', 'secondary ' + (continued ? 'continue' : ' '))}
+      ${button('expedition', '群岛远征', 'anchor', 'primary embark-button')}
+      <div class="arcade-links">${button('modes', '选择模式', 'levels', 'secondary')}
+      ${button('start', text, profile.trial ? 'crown' : 'play', 'secondary ' + (continued ? 'continue' : ' '))}</div>
     </div>
-    <button class="how" data-action="help">${icon('gamepad')}操作说明</button>`
+    <button class="how" data-action="help">${icon('gamepad')}操作说明</button>
+    <a class="workshop-link" href="${portable ? 'STARHOP-WORKSHOP.html' : 'workshop.html'}" target="_blank" rel="noopener">${icon('workshop')}关卡工坊</a>`
 }
 
 function wardrobe(profile: Profile) {
@@ -239,15 +256,17 @@ function help() {
     <p class="touch-help">按下箭头可穿过浮台</p>
     <p class="key-help"><kbd>S</kbd> 或 <kbd>↓</kbd><span>下穿浮台</span></p>
     <p class="key-help"><kbd>Esc</kbd> 暂停　<kbd>R</kbd><span>重新挑战</span></p>
-    <p class="hint">从上方踩怪，避开尖刺和护盾。站上终点平台，靠近奖杯或星门。收齐水果和全程无伤各加一星。暂停时可看三星示范。</p>
+    <p class="key-help"><kbd>Q</kbd> 换人　<kbd>X</kbd> 技能<span><kbd>C</kbd> 回声　<kbd>E</kbd> 互动</span></p>
+    <p class="hint">远征可在航行手册查看技能和回声用法。经典关从上方踩怪，站上终点平台靠近奖杯或星门。暂停后可看示范，随时接管练习。</p>
     </div>${button('modes', '选择模式', 'levels', 'primary')}
     <a class="credit" href="${asset('credits.txt')}" target="_blank" rel="noopener">美术素材 · Pixel Frog</a>`,
     'home',
   )
 }
 
-function hud(run: Run, index: number, demo = false) {
+function hud(run: Run, index: number, demo = false, model?: Model) {
   const title = modeNames[run.level.mode] + ' ' + numberInMode(index)
+  const review = model?.review
   return `<div class="hud">
       <div class="lives" id="hearts">${heartRow(run.hearts, run.maxHearts)}</div>
       <div class="count"><i style="background-image:url('${asset('art/fruit/' + run.level.fruit + '.png')}')"></i>
@@ -256,19 +275,43 @@ function hud(run: Run, index: number, demo = false) {
     <span class="time ${run.limit ? 'crown-time' : ''}">${run.limit ? icon('crown') + '<small>星冠</small>' : icon('clock')}<span id="time">${clock(run.limit || run.elapsed)}</span></span>
     ${
       demo
-        ? `<div class="watch"><strong>通关示范</strong><span id="input-hint"></span>
-      <button data-action="speed" aria-label="示范速度">1×</button><button data-action="hold">暂停</button>
-      <button data-action="back">返回挑战 ${icon('back')}</button></div>`
+        ? `<div class="watch playback">
+      <div class="scrub"><strong>${review?.label ?? '通关示范'}</strong><span id="input-hint"></span>
+      <input id="seek" type="range" aria-label="录像进度" min="0" max="${review?.length ?? 1}" value="${review?.frame ?? 0}">
+      <time id="elapsed"></time></div>
+      <div class="transport"><button data-action="seek-left" aria-label="后退两秒">−2s</button>
+      <button data-action="hold">${review?.paused ? '播放' : '暂停'}</button><button data-action="seek-right" aria-label="前进两秒">+2s</button>
+      <button data-action="speed" aria-label="示范速度">${review?.speed ?? 1}×</button>
+      <button data-action="practice">接管练习</button><button data-action="back">返回 ${icon('back')}</button></div></div>`
         : `<div class="touch">
       <button aria-label="左移" data-pad="left">${icon('back')}</button>
       <button aria-label="右移" data-pad="right">${icon('right')}</button>
       <button aria-label="下穿浮台" data-pad="drop">${icon('jump')}</button>
       <button aria-label="跳跃" data-pad="jump">${icon('jump')}</button>
-    </div><output class="tip"></output>`
+    </div><output class="tip"></output>
+    ${
+      model?.exercise
+        ? '<button class="trial-chip" data-action="return-tape">分段练习 · 返回录像</button>'
+        : model?.cinema?.best && model.cinema.racing
+          ? '<div class="trial-chip">个人影子竞速</div>'
+          : ''
+    }`
     }`
 }
 
 const tag = (i: number) => modeNames[levels[i].mode] + ' ' + numberInMode(i) + ' · ' + levels[i].name
+function reviewButtons(model: Model, screen: 'pause' | 'finished' | 'lost') {
+  const c = model.cinema
+  if (!c) return ''
+  const opts = [
+    c.last ? button('last', screen === 'lost' ? '失误回放' : '本局回放', 'replay') : '',
+    c.best && screen === 'pause' ? button('best', '最佳录像', 'clock') : '',
+    c.best && screen === 'pause'
+      ? button('race', c.racing ? '影子 · 开' : '影子 · 关', 'ghost', c.racing ? 'enabled' : '')
+      : '',
+  ].join('')
+  return opts ? '<div class="reel-options">' + opts + '</div>' : ''
+}
 function results(won: boolean, model: Model) {
   const { profile, index, reward } = model
   const run = model.run!
@@ -310,6 +353,7 @@ function results(won: boolean, model: Model) {
       ${won && last ? '<p class="best">' + info[mode].name + '　' + progress.cleared + ' / 12</p>' : ''}
     </div>${primary}
     ${won ? '' : button('demo', '通关示范', 'play', 'secondary')}
+    ${reviewButtons(model, won ? 'finished' : 'lost')}
     <div class="extras">${square('home', '返回首页', 'home')}${won ? square('retry', '重新挑战', 'restart') : ''}
       ${!last || !won ? square('levels', '本模式选关', 'levels') : square('modes', '选择模式', 'back')}</div>`,
   )
@@ -317,7 +361,7 @@ function results(won: boolean, model: Model) {
 
 export function screen(name: Screen, model: Model) {
   const { profile, fullscreen, index, run } = model
-  const bar = `<div class="tools">${tools(profile.muted, fullscreen, name === 'play')}</div>`
+  const bar = `<div class="tools">${tools(profile.muted, fullscreen, name === 'play', name === 'home')}</div>`
   switch (name) {
     case 'home':
       return bar + home(profile)
@@ -332,10 +376,27 @@ export function screen(name: Screen, model: Model) {
     case 'levels':
       return levelList(profile, index)
     case 'play':
-      return bar + hud(run!, index)
+      return bar + hud(run!, index, false, model)
     case 'demo':
-      return bar + hud(run!, index, true)
+      return bar + hud(run!, index, true, model)
+    case 'practice-end':
+      return modal(
+        run?.status === 'finished' ? '练习完成' : '分段练习',
+        `
+       <p>${tag(index)} · 不计成绩</p>
+       ${button('retry', '再练一次', 'restart', 'primary')}
+       ${button('return-tape', '返回录像', 'replay')}${button('back', '退出练习', 'back')}`,
+      )
     case 'pause':
+      if (model.exercise)
+        return modal(
+          '练习暂停',
+          `
+       <p>${tag(index)} · 不计成绩</p>
+       ${button('resume', '继续练习', 'play', 'primary')}
+       ${button('retry', '再练一次', 'restart')}${button('return-tape', '返回录像', 'replay')}${button('back', '退出练习', 'back')}`,
+          'resume',
+        )
       return modal(
         '已暂停',
         `
@@ -345,8 +406,10 @@ export function screen(name: Screen, model: Model) {
       ${button('retry', '重新挑战', 'restart', 'secondary')}
       ${button('demo', '通关示范', 'play', 'secondary')}
       ${button('levels', '本模式选关', 'levels', 'secondary')}
+      ${reviewButtons(model, 'pause')}
       <div class="extras">${square('home', '返回首页', 'home')}<div class="tools">${tools(profile.muted, fullscreen, false)}</div></div>`,
         'resume',
+        'reel-dialog',
       )
     case 'lost':
     case 'finished':

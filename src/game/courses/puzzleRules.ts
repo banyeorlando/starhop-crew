@@ -2,6 +2,7 @@ import type { Run } from '../run.ts'
 import type { Point, Rules } from '../schema.ts'
 
 // Each bit is a colour and a distinct symbol on the corresponding switch.
+export const GATE_HALF = 11
 export const SKY = 1
 export const SUN = 2
 export const ROSE = 4
@@ -58,7 +59,7 @@ function touchPlate(r: Run, plan: Circuit) {
   // Releasing a plate is mandatory before it can charge the room again.
   for (let i = 0; i < pads.length; i++) {
     const pad = pads[i]
-    if (!r.grounded || Math.abs(r.x - pad.x) > 12 || Math.abs(r.y - pad.y) > 1) continue
+    if (!r.grounded || Math.abs(r.x - pad.x) > 12 || Math.abs(r.y - pad.y) > 1 || !r.canReach(pad)) continue
     if (c.plate === i + 1) return
     c.plate = i + 1
     const before = power(r)
@@ -76,7 +77,7 @@ function warp(r: Run, links: [Point, Point][]) {
   for (const ends of links) {
     for (let i = 0; i < 2; i++) {
       const from = ends[i]
-      if (Math.abs(r.x - from.x) > 11 || Math.abs(r.y - from.y) > 18) continue
+      if (Math.abs(r.x - from.x) > 11 || Math.abs(r.y - from.y) > 18 || !r.canReach(from)) continue
       if (!r.grounded || r.custom.warp) return
       const dest = ends[1 - i]
       r.custom.warp = 1
@@ -94,22 +95,25 @@ export function puzzleRules(circuit: Circuit): PuzzleRules {
   const { locks = [], exitMask = 0 } = circuit
   return {
     circuit,
+    canReach(r, point) {
+      return !circuit.gates?.some((gate) => (point.x - gate.x) * (r.x - gate.x) <= 0 && !gateOpen(r, gate))
+    },
     contact(r) {
-      // Resting on the last rune holds the charge. A timeout costs just that rune.
+      // Keys may be picked up in any order. Only the last pickup is on a timer.
       if (circuit.relaySeconds && r.custom.relayEnd) {
-        const last = r.level.tokens[r.activated.size - 1]
-        if (Math.abs(r.x - last.x) <= 15 && Math.abs(r.y - 12 - last.y) <= 18) {
+        const last = r.level.tokens[r.custom.relayIndex]
+        if (Math.abs(r.x - last.x) <= 15 && Math.abs(r.y - 12 - last.y) <= 18 && r.canReach(last)) {
           r.custom.relayEnd = r.elapsed + circuit.relaySeconds
         } else if (r.elapsed > r.custom.relayEnd) {
-          r.activated.delete(r.activated.size - 1)
+          r.activated.delete(r.custom.relayIndex)
           r.custom.relayEnd = 0
         }
       }
 
       if (circuit.gates) {
         for (const gate of circuit.gates) {
-          if (gateOpen(r, gate) || Math.abs(r.x - gate.x) >= 11) continue
-          r.x = gate.x + (r.x < gate.x ? -11 : 11)
+          if (gateOpen(r, gate) || Math.abs(r.x - gate.x) >= GATE_HALF) continue
+          r.x = gate.x + (r.x < gate.x ? -GATE_HALF : GATE_HALF)
           r.vx = 0
         }
       }
@@ -123,6 +127,7 @@ export function puzzleRules(circuit: Circuit): PuzzleRules {
     },
     onToken(r, i) {
       if (circuit.relaySeconds) {
+        r.custom.relayIndex = i
         r.custom.relayEnd = r.activated.size < r.level.tokens.length ? r.elapsed + circuit.relaySeconds : 0
       }
       if (circuit.consume && locks[i]) r.custom.energy = power(r) & ~locks[i]

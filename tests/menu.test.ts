@@ -120,3 +120,9 @@ test('普通和星冠是独立选择项，点已选项不会反向切换', () =>
   assert.match(html, /data-action="normal" aria-pressed="false"/)
   assert.match(html, /data-action="trial" aria-pressed="true"/)
 })
+
+test('首页可在游戏内查看按键设置、备份入口和工坊', () => {
+  const html = ui.screen('home', { profile: readSave(null), fullscreen: false, index: 0 })
+  assert.match(html, /data-action="options"/)
+  assert.match(html, /href="workshop.html"/)
+})

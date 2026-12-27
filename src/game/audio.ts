@@ -18,7 +18,11 @@ const effects = {
   menu: [2, 0.42, 0.84, 0.18],
 }
 
-export function soundtrack(mode: Mode) {
+export type RegionMusic = Mode | 'whale' | 'harbor' | 'cavern' | 'duo'
+export function soundtrack(mode: RegionMusic) {
+  if (mode === 'whale') return 'abyss'
+  if (mode === 'duo') return 'duet'
+  if (mode === 'cavern') return 'prism'
   if (mode === 'keys' || mode === 'runes') return 'prism'
   return 'theme'
 }
@@ -26,19 +30,28 @@ export function soundtrack(mode: Mode) {
 export class AudioBus {
   private readonly scene: Scene
   private music?: Sound.BaseSound
+  private musicVolume = 0.21
+  private cueLevel = 1
+
+  mix(music: number, sfx: number) {
+    this.musicVolume = music * 0.003
+    this.cueLevel = sfx / 70
+    const track = this.music
+    if (track && 'setVolume' in track && typeof track.setVolume === 'function') track.setVolume(this.musicVolume)
+  }
 
   constructor(scene: Scene, muted: boolean) {
     this.scene = scene
     scene.sound.mute = muted
   }
 
-  musicFor(playing: boolean, mode?: Mode) {
+  musicFor(playing: boolean, mode?: RegionMusic) {
     if (playing && mode) {
       const desired = soundtrack(mode)
       const key = this.scene.cache.audio.exists(desired) ? desired : 'theme'
       if (this.music?.key !== key && this.scene.cache.audio.exists(key)) {
         this.music?.destroy()
-        this.music = this.scene.sound.add(key, { loop: true, volume: 0.21 })
+        this.music = this.scene.sound.add(key, { loop: true, volume: this.musicVolume })
       }
     }
     if (!this.music) return
@@ -49,8 +62,8 @@ export class AudioBus {
   }
 
   cue(key: Cue | 'menu') {
-    if (key === 'land' || this.scene.sound.mute || !this.scene.cache.audio.exists('cues')) return
+    if (key === 'land' || !this.cueLevel || this.scene.sound.mute || !this.scene.cache.audio.exists('cues')) return
     const [start, duration, rate, volume] = effects[key]
-    this.scene.sound.play('cues', { name: key, start, duration, config: { rate, volume } })
+    this.scene.sound.play('cues', { name: key, start, duration, config: { rate, volume: volume * this.cueLevel } })
   }
 }

@@ -57,7 +57,9 @@ export class HudClearance {
     this.width = width
     this.height = height
     this.observer.observe(host)
-    for (const node of host.querySelectorAll<HTMLElement>('.time,.hud,.stage-name,.tip,.tools,.watch')) {
+    for (const node of host.querySelectorAll<HTMLElement>(
+      '.time,.hud,.stage-name,.tip,.tools,.watch,.duo-clock,.trial-chip',
+    )) {
       this.panels.set(node, { left: 0, top: 0, right: 0, bottom: 0 })
       this.observer.observe(node)
     }
@@ -81,7 +83,12 @@ export class HudClearance {
   }
 
   update(x: number, feet: number) {
-    for (const [node, bounds] of this.panels) node.classList.toggle('over-hero', overlapsHud(x, feet, bounds))
+    for (const [node, bounds] of this.panels) {
+      // Instructions sit immediately below the main platform. Keep them
+      // legible while the player's feet are safely on that platform.
+      const below = node.classList.contains('bay-tip') && bounds.top >= feet - 5
+      node.classList.toggle('over-hero', !below && overlapsHud(x, feet, bounds))
+    }
   }
 
   clear() {
