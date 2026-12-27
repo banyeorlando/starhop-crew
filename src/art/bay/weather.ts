@@ -4,23 +4,35 @@ import type { Viewport } from '../../ui/layout.ts'
 import { beacons, cogs, mills, skyBand, skyTones, whaleArt } from './places.ts'
 import { image } from './terrain.ts'
 import { harborWorks } from './restoration.ts'
+import type { Scenery } from '../../game/devices.ts'
+import { background, layers, farBeacon, type Layers } from './scenery.ts'
 
-function backdrop(scene: Scene, world: BayWorld, view: Viewport) {
+function backdrop(scene: Scene, world: BayWorld, view: Viewport, mode: Scenery) {
   const { width, height, offsetY } = view
   const { id } = world.room
   const center = world.room.level.width / 2
   const band = skyBand(id)
   const top = skyTones[band]
   const coast = world.whale ? whaleArt(world).back : id
-  const sunlit: (GameObjects.Image | GameObjects.Graphics)[] = []
+  const sunlit: { object: GameObjects.Image | GameObjects.Graphics; opacity: number }[] = []
+  function compose(x: number, flip: boolean, name: string, depth: number, clearing = false) {
+    const view = background(mode, name)
+    const tile = (key: string, z: number, opacity: number, frame: number) => {
+      const object = scene.add
+        .image(x, 0, key, frame)
+        .setOrigin(0.5, 0)
+        .setDepth(z)
+        .setFlipX(flip)
+        .setDisplaySize(768, 270)
+      object.setAlpha(clearing ? 0 : opacity)
+      if (clearing) sunlit.push({ object, opacity })
+    }
+    tile(view.key, depth, 1, view.frame)
+    if (view.haze !== undefined) tile('bay/haze', depth + 0.1, 1 - layers(mode, name).detail, view.haze)
+  }
   const layer = (x: number, flip: boolean) => {
-    scene.add
-      .image(x, 0, 'bay/coast-' + coast)
-      .setOrigin(0.5, 0)
-      .setDepth(-19)
-      .setFlipX(flip)
-    if (world.whale)
-      sunlit.push(scene.add.image(x, 0, 'bay/coast-calm').setOrigin(0.5, 0).setDepth(-18.5).setFlipX(flip))
+    compose(x, flip, coast, -19)
+    if (world.whale) compose(x, flip, 'calm', -18.5, true)
   }
   for (let x = 0; x < width / 2 + 384; x += 768) {
     const flip = (x / 768) % 2 === 1
@@ -43,8 +55,11 @@ function backdrop(scene: Scene, world: BayWorld, view: Viewport) {
     const clearFade = world.whale ? scene.add.graphics().setDepth(-17.9) : undefined
     if (clearFade)
       sunlit.push(
-        scene.add.image(center, 0, 'bay/rim-harbor').setOrigin(0.5, 1).setScale(scale).setDepth(-19.5),
-        clearFade,
+        {
+          object: scene.add.image(center, 0, 'bay/rim-harbor').setOrigin(0.5, 1).setScale(scale).setDepth(-19.5),
+          opacity: 1,
+        },
+        { object: clearFade, opacity: 1 },
       )
     for (let j = 0; j < 32; j += 2) {
       fade.fillStyle(top, 1 - j / 32).fillRect(center - width / 2, j, width, 2)
@@ -57,7 +72,7 @@ function backdrop(scene: Scene, world: BayWorld, view: Viewport) {
     if (!world.whale) return 0
     if (!world.inBattle) since ??= time
     const light = since === undefined ? 0 : Math.min(1, (time - since) / 1.08)
-    for (const sprite of sunlit) sprite.setAlpha(light)
+    for (const { object, opacity } of sunlit) object.setAlpha(light * opacity)
     return light
   }
 }
@@ -72,12 +87,13 @@ export function beamSegments(distance: number) {
   return pieces
 }
 
-function machinery(scene: Scene, world: BayWorld) {
+function machinery(scene: Scene, world: BayWorld, style: Layers) {
+  if (!style.machinery) return
   const { id } = world.room
   const blades = (mills[id] ?? []).map(([x, y, s]) =>
     scene.add
       .image(x, y, 'bay/rotor')
-      .setAlpha(0.64)
+      .setAlpha(0.64 * style.machinery)
       .setDepth(-17)
       .setScale(s)
       .setTint(id === 'mill' ? 0x9ebee0 : 0xffbc9e),
@@ -85,12 +101,12 @@ function machinery(scene: Scene, world: BayWorld) {
   const gears = (cogs[id] ?? []).map(([x, y, s]) =>
     scene.add
       .image(x, y, 'bay/gear')
-      .setAlpha(0.75)
+      .setAlpha(0.75 * style.machinery)
       .setDepth(-17)
       .setScale(s)
       .setTint(id === 'engine' ? 0xd48a86 : 0x849ad4),
   )
-  const beam = beacons[id] ? scene.add.graphics().setDepth(-16) : undefined
+  const beam = beacons[id] ? scene.add.graphics().setDepth(-16).setAlpha(style.decor) : undefined
   let angle = 0,
     elapsed = 0
   return (t: number) => {
@@ -103,7 +119,7 @@ function machinery(scene: Scene, world: BayWorld) {
     if (!beam) return
     beam.clear()
     if (!world.save.flags.lamp) return
-    const [x, y, s] = beacons[id]
+    const [x, y, s] = id === 'port' && style.detail < 1 ? farBeacon : beacons[id]
     const half = Math.round(s * 4)
     const length = Math.round(Math.sin(t * 0.91) * 390)
     for (const { x: u, width, i } of beamSegments(length)) {
@@ -115,7 +131,7 @@ function machinery(scene: Scene, world: BayWorld) {
   }
 }
 
-function sea(scene: Scene, world: BayWorld, view: Viewport) {
+function sea(scene: Scene, world: BayWorld, view: Viewport, style: Layers) {
   const { width, height, offsetY } = view
   const x0 = Math.floor((world.room.level.width - width) / 2)
   const rain = world.room.biome === 'storm'
@@ -124,8 +140,12 @@ function sea(scene: Scene, world: BayWorld, view: Viewport) {
   const reflection = scene.add.graphics().setDepth(0.4)
   const blue = forge ? 0x7c253d : rain ? 0x203778 : 0x105c99
   const foam = forge ? 0xffb055 : rain ? 0x94b8fe : 0xb9fff1
-  const buoy = image(scene, 'float', 0, 0, -2).setVisible(world.room.id === 'port')
-  const visitor = image(scene, 'crab', 0, 0, -2).setVisible(world.room.id === 'port')
+  const buoy = image(scene, 'float', 0, 0, -2)
+    .setVisible(world.room.id === 'port' && !!style.decor)
+    .setAlpha(style.decor)
+  const visitor = image(scene, 'crab', 0, 0, -2)
+    .setVisible(world.room.id === 'port' && !!style.decor)
+    .setAlpha(style.decor)
   return (t: number) => {
     spray.clear()
     reflection.clear()
@@ -171,22 +191,27 @@ export function rainField(width: number) {
   }))
 }
 
-export function atmosphere(scene: Scene, world: BayWorld, view: Viewport) {
-  const afterStorm = backdrop(scene, world, view)
-  const turn = machinery(scene, world)
-  const works = harborWorks(scene, world)
-  const tide = sea(scene, world, view)
-  const { id, biome, weather } = world.room
+export function atmosphere(scene: Scene, world: BayWorld, view: Viewport, mode: Scenery) {
+  const style = layers(mode, world.room.id)
+  const afterStorm = backdrop(scene, world, view, mode)
+  const turn = machinery(scene, world, style)
+  const works = style.decor ? harborWorks(scene, world, style.decor) : undefined
+  const tide = sea(scene, world, view, style)
+  const { id, biome } = world.room
+  const weather = world.weather
   const below = id === 'wreck' || biome === 'cave'
   const boiler = id === 'engine' || id === 'foundry'
   const { width, height, offsetY } = view
   const left = Math.floor((world.room.level.width - width) / 2)
   const rain = weather === 'rain' ? rainField(width) : []
-  const gust = scene.add.graphics().setDepth(-9)
-  const specks = scene.add.graphics().setDepth(3)
+  const gust = scene.add.graphics().setDepth(-9).setAlpha(style.weather)
+  const specks = scene.add
+    .graphics()
+    .setDepth(mode === 'full' ? 3 : -8)
+    .setAlpha(style.decor)
   return (t: number) => {
     const light = afterStorm(t)
-    turn(t)
+    turn?.(t)
     works?.(t)
     tide(t)
     gust.clear()
@@ -207,6 +232,7 @@ export function atmosphere(scene: Scene, world: BayWorld, view: Viewport) {
         gust.fillStyle(0xfafefa, 0.1).fillRect(x + 8, y + 1, length, weather === 'wind' ? 1 : 4)
       }
     }
+    if (!style.decor) return
     if (!below && !boiler && (biome !== 'storm' || light === 1)) {
       for (let i = 0; i < 6; i++) {
         const x = left + Math.round((t * 12 + 150) % (width + 90)) + i * 12 - 76

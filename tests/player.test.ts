@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
+import { byMode } from '../src/game/levels.ts'
 import * as player from '../src/game/profile.ts'
 import * as input from '../src/game/controls.ts'
 import * as view from '../src/ui/layout.ts'
@@ -9,7 +10,7 @@ test('存档损坏时仍能从第一关开始，无效星数不能解锁下一�
   for (const text of ['broken', 'null', '{}', '{"records":[{"stars":5}]}']) {
     const save = player.readSave(text)
     assert.equal(player.resume(save), 0)
-    assert.equal(save.records.length, 84)
+    assert.equal(save.records.length, 252)
   }
 })
 
@@ -21,7 +22,7 @@ test('保存最佳成绩，较慢的重玩可以增加星数，最后一关通�
   assert.equal(player.resume(save), 1)
   const restored = player.readSave(JSON.stringify(save))
   assert.deepEqual(restored.records[0], { id: 'base/0', stars: 3, time: 24.81, crown: 0 })
-  for (let i = 1; i < 12; i++) player.record(restored, i, 1, 60 + i)
+  for (let i = 1; i < 36; i++) player.record(restored, byMode.trail[i], 1, 60 + i)
   assert.equal(player.resume(restored), 0)
   assert.equal(player.clock(123.88), '02:03')
 })
@@ -120,13 +121,13 @@ test('攀塔时镜头覆盖塔顶二段跳，向下掉落后及时找回角色',
   assert.equal(view.towerOffset(screen, goal, goal), 95 - goal)
 })
 
-test('角色跳到顶部时仅淡出挡住身体的状态栏，离开后恢复',()=>{
-  assert.equal(typeof view.overlapsHud,'function')
-  const objective={left:194,top:8,right:286,bottom:38}
-  const hearts={left:10,top:10,right:55,bottom:29}
-  assert.equal(view.overlapsHud(241,34,objective),true)
-  assert.equal(view.overlapsHud(241,34,hearts),false)
-  assert.equal(view.overlapsHud(241,75,objective),false)
-  assert.equal(view.overlapsHud(183,48,objective),true)
-  assert.equal(view.overlapsHud(241,34,{left:0,right:0,top:0,bottom:0}),false)
+test('角色跳到顶部时仅淡出挡住身体的状态栏，离开后恢复', () => {
+  assert.equal(typeof view.overlapsHud, 'function')
+  const objective = { left: 194, top: 8, right: 286, bottom: 38 }
+  const hearts = { left: 10, top: 10, right: 55, bottom: 29 }
+  assert.equal(view.overlapsHud(241, 34, objective), true)
+  assert.equal(view.overlapsHud(241, 34, hearts), false)
+  assert.equal(view.overlapsHud(241, 75, objective), false)
+  assert.equal(view.overlapsHud(183, 48, objective), true)
+  assert.equal(view.overlapsHud(241, 34, { left: 0, right: 0, top: 0, bottom: 0 }), false)
 })

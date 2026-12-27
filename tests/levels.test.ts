@@ -4,7 +4,7 @@ import { levels } from '../src/game/levels.ts'
 
 test('横向关卡覆盖多种主题和收集物，起点、检查点和奖杯都落在安全地面', () => {
   const trails = levels.filter((l) => l.mode === 'trail')
-  assert.equal(trails.length, 12)
+  assert.equal(trails.length, 36)
   assert.equal(new Set(levels.map((level) => level.theme)).size, 8)
   assert.ok(new Set(trails.map((level) => level.fruit)).size >= 5)
   for (const l of trails) {

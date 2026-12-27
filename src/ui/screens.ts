@@ -1,14 +1,17 @@
 import { asset, portable } from '../art/resources.ts'
 import { heroes } from '../game/heroes.ts'
 import {
-  byMode,
   info,
   levels,
   modeNames,
   modes,
   next,
   numberInMode,
-  ranks,
+  byMode,
+  chapters,
+  chapter,
+  chapterRanks,
+  onPage,
   timeLimit,
   type Mode,
 } from '../game/levels.ts'
@@ -83,9 +86,13 @@ function home(profile: Profile) {
     <button class="collection" aria-label="小队荣誉" data-action="honors">${icon('star')}${sum}${icon('crown')}${crowns}</button></div>
     <div class="home">
       <h1><img src="${asset('scenery/title.png')}" alt="STARHOP CREW"><i></i><i></i><i></i><i></i></h1>
-      ${button('expedition', '群岛远征', 'anchor', 'primary embark-button')}
-      <div class="arcade-links">${button('modes', '选择模式', 'levels', 'secondary')}
-      ${button('start', text, profile.trial ? 'crown' : 'play', 'secondary ' + (continued ? 'continue' : ' '))}</div>
+      <div class="launchpad">
+      ${button('modes', '经典模式', 'levels', 'primary')}
+      ${button('infinite', '无限冒险', 'infinity', 'ocean')}
+      ${button('expedition', '群岛远征', 'anchor', 'secondary')}
+      ${button('harbor', '晨星港', 'harbor', 'secondary')}
+      </div>
+      <button class="quick-play" data-action="start">${icon(profile.trial ? 'crown' : 'play')}${text}</button>
     </div>
     <button class="how" data-action="help">${icon('gamepad')}操作说明</button>
     <a class="workshop-link" href="${portable ? 'STARHOP-WORKSHOP.html' : 'workshop.html'}" target="_blank" rel="noopener">${icon('workshop')}关卡工坊</a>`
@@ -116,6 +123,10 @@ function poster(i: number) {
   return `<i class="poster" style="background-image:url('${asset('scenery/modes.png')}');background-position:0 ${(i * 100) / 7}%"></i>`
 }
 
+export function modeHint(mode: Mode) {
+  return byMode[mode].length + ' 关 · ' + info[mode].intro
+}
+
 function modeList(profile: Profile) {
   const cards = modes
     .map((mode, i) => {
@@ -124,7 +135,7 @@ function modeList(profile: Profile) {
        style="--mode-color:${info[mode].color}" data-mode="${mode}" title="${info[mode].intro}">
        ${poster(i)}
        <span class="card-body"><strong>${info[mode].name}</strong>
-       <span class="card-score">${icon('star')}${stats.stars}/36 ${icon('crown')}${stats.crowns}</span></span>
+       <span class="card-score">${icon('star')}${stats.stars}/${stats.count * 3} ${icon('crown')}${stats.crowns}</span></span>
     </button>`
     })
     .join('')
@@ -135,7 +146,7 @@ function modeList(profile: Profile) {
        ${poster(7)}<span class="card-body"><strong>小队荣誉</strong>
        <span class="card-score">尾迹　${modes.filter((m) => earned(profile, m)).length} / 7</span></span>
      </button></div>
-     <p id="mode-hint" class="muted">${info[profile.active].intro}</p>`,
+     <p id="mode-hint" class="muted">${modeHint(profile.active)}</p>`,
     'home',
     'mode-dialog',
   )
@@ -149,7 +160,7 @@ function honors(profile: Profile) {
       const points = totals(profile, mode)
       return `<button class="medal" data-action="dust-${mode}" ${collectible ? '' : 'disabled'} aria-pressed="${profile.dust === mode}"
         style="--trail:${info[mode].color}">
-      ${poster(i)}<span>${info[mode].name}<small>通过 ${points.cleared}/12</small></span>
+      ${poster(i)}<span>${info[mode].name}<small>通过 ${points.cleared}/${points.count}</small></span>
       <span class="tally">${icon('star')}${points.stars} ${icon('crown')}${points.crowns}</span>
       <span class="award">${collectible ? icon('star') : icon('lock')}${info[mode].trail}</span>
       <small>${!collectible ? points.stars + '/' + TRAIL_STARS : profile.dust === mode ? '卸下' : '装备'}</small>
@@ -178,10 +189,20 @@ export function levelHint(profile: Profile, i: number) {
 
 function levelList(profile: Profile, index: number) {
   const mode = levels[index].mode
-  const current = resume(profile, mode)
-  const line = byMode[mode]
+  const page = chapter(index)
+  const line = onPage(index, page)
+  const saved = resume(profile, mode)
+  const current = line.includes(saved) ? saved : index
   const score = totals(profile, mode)
-  const grid = ranks
+  const tabs = chapters
+    .map((title, i) => {
+      const group = onPage(index, i)
+      if (!group.length) return ''
+      const label = numberInMode(group[0]) + '–' + numberInMode(group.at(-1)!)
+      return `<button data-action="chapter-${i}" aria-pressed="${i === page}">${title} <span>${label}</span></button>`
+    })
+    .join('')
+  const grid = chapterRanks[page]
     .map((label, idx) => {
       const tiles = line
         .slice(idx * 3, idx * 3 + 3)
@@ -205,8 +226,9 @@ function levelList(profile: Profile, index: number) {
     <div class="trial-toggle" role="group" aria-label="挑战规则">
       <button data-action="normal" aria-pressed="${!profile.trial}">普通</button>
       <button data-action="trial" aria-pressed="${profile.trial}">${icon('crown')}星冠挑战</button>
-    </div><span class="tally">${icon('star')} ${score.stars} / 36　${icon('crown')} ${score.crowns} / 12</span></div>
+    </div><span class="tally">${icon('star')} ${score.stars} / ${score.count * 3}　${icon('crown')} ${score.crowns} / ${score.count}</span></div>
     <p class="brief">${profile.trial ? '一颗心 · 必须在限时内收齐水果并抵达终点' : info[mode].intro}</p>
+    <div class="chapter-tabs" role="group" aria-label="选择篇章">${tabs}</div>
     <div class="choices">${grid}</div>
     <div class="level-footer" id="level-hint">${levelHint(profile, current)}</div>`,
     'modes',
@@ -349,7 +371,7 @@ function results(won: boolean, model: Model) {
       <span class="${run.hearts === run.maxHearts ? 'done' : ''}">${run.hearts === run.maxHearts ? '全程无伤' : '受伤 ' + (run.maxHearts - run.hearts) + ' 次'}</span></div>
       ${won ? '<p class="best">用时 ' + clock(run.elapsed, true) + '　最佳 ' + clock(best, true) + '</p>' : ''}
       ${reward ? '<div class="unlocked">解锁新尾迹 · ' + info[reward].trail + '</div>' : ''}
-      ${won && last ? '<p class="best">' + info[mode].name + '　' + progress.cleared + ' / 12</p>' : ''}
+      ${won && last ? '<p class="best">' + info[mode].name + '　' + progress.cleared + ' / ' + progress.count + '</p>' : ''}
     </div>${primary}
     ${won ? '' : button('demo', '通关示范', 'play', 'secondary')}
     ${reviewButtons(model, won ? 'finished' : 'lost')}

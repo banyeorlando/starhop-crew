@@ -7,7 +7,7 @@ import { proof } from '../src/workshop/project.ts'
 import { diagnose } from '../src/workshop/check.ts'
 import * as ui from '../src/workshop/ui.ts'
 
-test('工坊导航、工具、模板和帮助可用，模式筛选后完整呈现 84 个模板', () => {
+test('工坊导航、工具、模板和帮助可用，模式筛选后完整呈现 252 个模板', () => {
   assert.equal(typeof ui.shell, 'function')
   const controls = ui.shell()
   assert.match(controls, /<canvas id="scene"[^>]*tabindex="0"/)
@@ -28,7 +28,18 @@ test('工坊导航、工具、模板和帮助可用，模式筛选后完整呈�
     'sensors',
   ])
     assert.ok(controls.includes('data-act="' + key + '"'), key)
-  const list = modes.map((m) => ui.catalog(m)).join('')
+  const list = modes
+    .flatMap((m) =>
+      [0, 1, 2].map((page) => {
+        const pane = ui.catalog(m, page)
+        assert.equal((pane.match(/data-act="load-/g) ?? []).length, 12)
+        assert.equal((pane.match(/data-act="filter-/g) ?? []).length, 7)
+        assert.equal((pane.match(/data-act="section-/g) ?? []).length, 3)
+        assert.ok(pane.includes('aria-pressed="true" data-act="section-' + page + '"'))
+        return pane
+      }),
+    )
+    .join('')
   for (const [i, level] of levels.entries()) {
     assert.ok(list.includes('data-act="load-' + i + '"'), level.name)
     assert.ok(list.includes(level.name))

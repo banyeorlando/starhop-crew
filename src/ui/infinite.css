@@ -1,0 +1,663 @@
+.voyage-picker {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1.53fr 1fr;
+  gap: 6rem;
+}
+.voyage-cover,
+.voyage-outcome,
+.gear-preview,
+.boon,
+.course-card,
+.lane,
+.artifact,
+.pairing {
+  background: #162448;
+  border: 1rem solid #10193e;
+  clip-path: var(--small-cut);
+}
+.voyage-cover img {
+  width: 100%;
+  display: block;
+  aspect-ratio: 320/172;
+  object-fit: cover;
+  border-bottom: 1.5rem solid var(--accent);
+}
+.voyage-cover > div {
+  padding: 5rem 7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.voyage-cover h3 {
+  color: var(--accent);
+  font-size: 11rem;
+}
+.voyage-cover p {
+  color: white;
+}
+.voyage-cover small {
+  font-size: 7.8rem;
+  color: #a7c5ed;
+}
+.lane-list {
+  display: grid;
+  gap: 3rem;
+  grid-template-rows: repeat(5, 1fr);
+}
+.lane {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5rem;
+  padding: 1.5rem 4rem 2rem 1.5rem;
+  background: #354c7f;
+  box-shadow:
+    inset 0 1rem #6685b9,
+    inset 0 -2rem #243765;
+}
+.lane i {
+  width: 35rem;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  image-rendering: pixelated;
+  clip-path: var(--small-cut);
+}
+.lane .icon {
+  width: 7rem;
+  height: 7rem;
+  color: #7591bf;
+}
+.lane strong {
+  font-size: 9rem;
+}
+.lane span {
+  font-size: 8rem;
+  color: #b8d8e8;
+  margin-left: auto;
+}
+.lane[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: linear-gradient(#44659b, #39528a);
+  color: var(--accent);
+}
+.lane[aria-pressed='true'] .icon {
+  color: var(--accent);
+}
+.relic-art {
+  display: block;
+  flex: none;
+  width: 22rem;
+  height: 22rem;
+  background-size: 1200% 100%;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 1rem #0f193c);
+}
+.boons,
+.passages,
+.hold-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  gap: 5rem;
+}
+.boon,
+.course-card {
+  flex-direction: column;
+  gap: 5rem;
+  font-size: 9rem;
+  background: linear-gradient(#314679, #22355f);
+  box-shadow:
+    inset 0 1rem #789acc,
+    inset 0 -3rem #142244;
+  padding: 7rem 4rem 9rem;
+}
+.boon small,
+.course-card small {
+  color: var(--accent);
+  font-size: 8rem;
+}
+.boon strong,
+.course-card strong {
+  font-size: 11rem;
+  color: #fff6d5;
+}
+.boon span {
+  font-size: 8.3rem;
+  max-width: 92rem;
+  min-height: 22rem;
+}
+.boon em,
+.course-card em {
+  font-size: 7.5rem;
+  color: #b8d7fc;
+}
+.boon .relic-art {
+  width: 39rem;
+  height: 39rem;
+  background-color: #1d2b4c;
+  border-radius: 50%;
+  outline: 1rem solid var(--accent);
+  outline-offset: 0;
+  margin: 2rem;
+}
+.boon:is(:hover, :focus-visible) .relic-art {
+  translate: 0 -2rem;
+}
+.route-panel .passages {
+  display: flex;
+  justify-content: center;
+  gap: 7rem;
+}
+.course-card {
+  padding: 2rem 2rem 7rem;
+  gap: 3rem;
+  width: min(141rem, 49%);
+}
+.course-card i {
+  width: 100%;
+  aspect-ratio: 2.15;
+  background-size: 100% 800%;
+  box-shadow: 0 1rem var(--accent);
+  image-rendering: pixelated;
+}
+.course-card strong {
+  display: flex;
+  align-items: center;
+  gap: 3rem;
+}
+.course-card .icon {
+  width: 8rem;
+  height: 8rem;
+  color: var(--accent);
+}
+.course-card em {
+  color: var(--sky);
+  font-size: 8rem;
+}
+.sea-chart {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6rem;
+  width: 100%;
+  padding: 3rem 1rem;
+}
+.sea-chart span {
+  flex: 1;
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 7.2rem;
+  color: #adc9e9;
+  max-width: 54rem;
+  gap: 1.7rem;
+}
+.sea-chart i {
+  display: grid;
+  place-items: center;
+  color: #b8d2fc;
+  width: 16rem;
+  height: 16rem;
+  background: #132046;
+  border: 1rem solid #6181b4;
+  font-size: 8rem;
+  font-style: normal;
+  clip-path: var(--cut);
+}
+.sea-chart .rival i {
+  color: #ff9ba3;
+  border-color: #f16e89;
+}
+.sea-chart .now i {
+  background: var(--honey);
+  color: var(--ink);
+  border-color: #fff3a5;
+}
+.sea-chart .now {
+  color: #ffde7d;
+}
+.sea-chart span:not(:last-child)::after {
+  position: absolute;
+  content: '';
+  width: calc(100% - 16rem);
+  height: 1rem;
+  background: repeating-linear-gradient(90deg, #83afe0 0 2rem, transparent 2rem 4rem);
+  left: calc(50% + 11rem);
+  top: 7.5rem;
+}
+.hold-grid {
+  grid-template-columns: 1.06fr 1fr;
+}
+.artifacts,
+.pairings {
+  display: grid;
+  gap: 2rem;
+}
+.artifacts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+}
+.artifact {
+  padding: 1rem 4rem;
+  justify-content: flex-start;
+  height: 21rem;
+  gap: 2rem;
+  font-size: 8rem;
+  background: #354979;
+}
+.artifact b {
+  margin-left: auto;
+}
+.artifact:not(.owned) .relic-art {
+  opacity: 0.64;
+}
+.artifact .relic-art,
+.pairing .relic-art {
+  width: 16rem;
+  height: 16rem;
+}
+.artifact[aria-pressed='true'] {
+  border-color: var(--honey);
+  background: #486497;
+}
+.pairing,
+.pairing span,
+.gear-preview,
+.voyage-outcome,
+.haul {
+  display: flex;
+  align-items: center;
+  gap: 4rem;
+}
+.pairing {
+  min-height: 21rem;
+  padding: 1rem 3rem;
+}
+.pairing span {
+  gap: 1rem;
+}
+.pairing b,
+.pairing small,
+.chest-grid small {
+  display: block;
+  font-size: 7.6rem;
+  line-height: 1.14;
+}
+.pairing b {
+  color: #a4e4ff;
+}
+.pairing.active {
+  border-color: #54dbb5;
+  background: #254367;
+}
+.pairing.active b {
+  color: #8efbdc;
+}
+.gear-preview {
+  width: 100%;
+  padding: 4rem 6rem;
+}
+.gear-preview h3 {
+  font-size: 9rem;
+}
+.haul {
+  justify-content: center;
+  background: #142143;
+  padding: 3rem;
+  flex-wrap: wrap;
+}
+.haul:empty {
+  display: none;
+}
+.haul span {
+  position: relative;
+}
+.haul em {
+  position: absolute;
+  bottom: -1rem;
+  right: -1rem;
+  font-size: 7rem;
+  color: #ffea93;
+  background: #102146;
+}
+.haul .relic-art {
+  width: 18rem;
+  height: 18rem;
+}
+.voyage-outcome {
+  width: 100%;
+  gap: 8rem;
+  padding: 4rem;
+}
+.voyage-outcome img {
+  width: 45%;
+  clip-path: var(--small-cut);
+}
+.voyage-outcome strong {
+  display: block;
+  font-size: 16rem;
+  color: var(--honey);
+  margin: 4rem 0;
+}
+.voyage-outcome p {
+  margin: 2rem 0;
+}
+.dialog.adventure-pause {
+  width: min(93vw, 243rem);
+  gap: 8rem;
+}
+.adventure-pause p {
+  max-width: 100%;
+}
+.dialog.manual-fleet {
+  width: min(93vw, 297rem);
+}
+.manual-fleet > div {
+  display: grid;
+  gap: 4rem;
+  padding: 3rem 7rem;
+}
+.manual-fleet p {
+  line-height: 1.5;
+}
+.trial-chip.sea-charge {
+  display: flex;
+  gap: 3rem;
+  align-items: center;
+}
+.sea-charge.on {
+  color: #fff497;
+}
+.fight-touch button:nth-child(4) {
+  margin-left: auto;
+  color: var(--sky);
+  font-size: 9rem;
+}
+.fight-touch button.empty {
+  opacity: 0.45;
+}
+.fight-touch button:last-child {
+  margin-left: 0;
+}
+@media (max-aspect-ratio: 3/2) {
+  .sea-hud {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .sea-hud ~ .sea-charge {
+    top: max(51rem, calc(env(safe-area-inset-top) + 42rem));
+  }
+  .sea-hud .lives .icon {
+    height: 8rem;
+    width: 8rem;
+  }
+  .sea-hud .lives {
+    gap: 1rem;
+  }
+  .sea-hud ~ .time {
+    display: none;
+  }
+  .sea-hud ~ .tip {
+    max-width: 65%;
+    white-space: normal;
+    text-align: center;
+  }
+  .sea-hud ~ .tip kbd {
+    display: inline-block;
+  }
+}
+@media (max-aspect-ratio: 11/10) {
+  .voyage-picker {
+    grid-template-columns: 1.4fr 1fr;
+    gap: 4rem;
+  }
+  .lane {
+    gap: 3rem;
+    padding-right: 3rem;
+  }
+  .lane strong,
+  .lane span {
+    font-size: 7.8rem;
+  }
+  .lane .icon {
+    display: none;
+  }
+  .lane i {
+    width: 30rem;
+  }
+  .sea-chart {
+    gap: 2rem;
+  }
+  .sea-chart span {
+    font-size: 6.6rem;
+  }
+  .artifact {
+    padding-inline: 2rem;
+    font-size: 7.3rem;
+  }
+  .artifact .relic-art,
+  .pairing .relic-art {
+    width: 14rem;
+    height: 14rem;
+  }
+  .pairing small {
+    font-size: 6.8rem;
+  }
+  .boon strong,
+  .course-card strong {
+    font-size: 10rem;
+  }
+  .boon span {
+    font-size: 7.8rem;
+  }
+  .fleet-actions {
+    gap: 3rem;
+  }
+  .fleet-actions .bay-mini {
+    padding-inline: 5rem;
+  }
+  .fleet-actions .button:not(.square) {
+    min-width: 74rem;
+    letter-spacing: 0;
+    padding-inline: 7rem;
+  }
+}
+@media (max-aspect-ratio: 3/4) {
+  .voyage-picker {
+    grid-template-columns: 1fr;
+  }
+  .voyage-cover img {
+    height: 96rem;
+  }
+  .voyage-cover > div {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 3rem 5rem;
+  }
+  .voyage-cover > div small {
+    grid-column: 1/-1;
+  }
+  .lane {
+    height: 31rem;
+    gap: 5rem;
+    padding-right: 6rem;
+  }
+  .lane i {
+    width: 50rem;
+  }
+  .lane .icon {
+    display: block;
+  }
+  .lane strong,
+  .lane span {
+    font-size: 10rem;
+  }
+  .hold-grid {
+    grid-template-columns: 1fr;
+  }
+  .artifact {
+    font-size: 9rem;
+    padding-inline: 4rem;
+    height: 23rem;
+  }
+  .pairings {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pairing {
+    padding: 3rem;
+    gap: 2rem;
+  }
+  .pairing span {
+    flex-direction: column;
+  }
+  .pairing b,
+  .pairing small {
+    font-size: 8rem;
+  }
+  .boons {
+    grid-template-columns: 1fr;
+  }
+  .boon {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: auto auto auto;
+    gap: 2rem 6rem;
+    align-items: center;
+    padding: 6rem 8rem 8rem;
+    text-align: left;
+  }
+  .boon small {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .boon .relic-art {
+    grid-row: 1/4;
+    grid-column: 1;
+  }
+  .boon strong {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 11rem;
+  }
+  .boon span,
+  .boon em {
+    grid-column: 2/4;
+    max-width: none;
+    font-size: 9rem;
+  }
+  .boon span {
+    min-height: auto;
+  }
+  .voyage-outcome {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .voyage-outcome img {
+    width: 100%;
+    max-height: 100rem;
+    object-fit: cover;
+  }
+  .course-card {
+    width: 100%;
+    max-width: 168rem;
+  }
+  .passages:has(.course-card:nth-child(2)) {
+    flex-direction: column;
+    align-items: center;
+  }
+  .passages:has(.course-card:nth-child(2)) .course-card i {
+    max-height: 58rem;
+    background-size: auto 800%;
+  }
+  .sea-hud ~ .tip {
+    top: 77rem;
+  }
+}
+@media (any-pointer: coarse), (max-width: 510px), (max-height: 460px) {
+  .fight-touch {
+    gap: 4rem;
+  }
+  .sea-hud ~ .tip {
+    top: auto;
+    bottom: max(57rem, calc(env(safe-area-inset-bottom) + 45rem));
+    max-width: 88%;
+    text-align: center;
+    white-space: normal;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .sea-hud ~ .tip {
+    bottom: auto;
+    top: 77rem;
+  }
+}
+
+.visitor,
+.contracts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: stretch;
+  gap: 5rem;
+  width: 100%;
+}
+.visitor {
+  background: #141f40;
+  clip-path: var(--small-cut);
+}
+.visitor img {
+  width: 100%;
+  height: 65rem;
+  object-fit: cover;
+}
+.visitor > div {
+  padding: 6rem;
+  align-self: center;
+}
+.visitor p {
+  margin-top: 4rem;
+}
+.contracts button {
+  flex-direction: column;
+  gap: 4rem;
+  background: linear-gradient(#36538b, #293d69);
+  border: 1rem solid #101a3e;
+  clip-path: var(--cut);
+  box-shadow:
+    inset 0 1rem #728dc0,
+    inset 0 -2rem #172548;
+  padding: 7rem;
+}
+.contracts button:last-child {
+  background: linear-gradient(#5e467c, #3f3266);
+}
+.contracts strong {
+  color: var(--sky);
+}
+.contracts button:last-child strong {
+  color: var(--honey);
+}
+.contracts span {
+  font-size: 8.2rem;
+}
+.contracts small {
+  font-size: 7.7rem;
+}
+@media (max-aspect-ratio: 3/4) {
+  .visitor,
+  .contracts {
+    grid-template-columns: 1fr;
+  }
+  .visitor img {
+    height: 94rem;
+  }
+  .contracts span {
+    font-size: 9rem;
+  }
+}

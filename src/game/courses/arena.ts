@@ -15,6 +15,7 @@ import {
 } from '../schema.ts'
 import type { Spawn } from '../enemies.ts'
 import type { Run } from '../run.ts'
+import { marathon } from './arenaMarathon.ts'
 import { arenaRoutes } from './arenaRoutes.ts'
 
 interface Round {
@@ -22,9 +23,11 @@ interface Round {
   /** A marked squad must be attacked in order. Twin enemies must fall within the specified interval. */
   marked?: boolean
   pair?: number
+  /** A moving marker passes to the next survivor either on a stomp or at the deadline. */
+  turn?: number
 }
 
-interface Ring extends Pick<Level, 'name' | 'theme' | 'tip' | 'fruit' | 'fruitSpots' | 'platforms'> {
+export interface Ring extends Pick<Level, 'name' | 'theme' | 'tip' | 'fruit' | 'fruitSpots' | 'platforms'> {
   rounds: Round[]
   springs?: Level['springs']
   hazards?: Level['hazards']
@@ -47,6 +50,38 @@ export function pulseAt(time: number, period: number) {
   }
 }
 
+function nextSurvivor(r: Run, current: number) {
+  const { first, last } = r.custom
+  let next = current
+  for (let i = 1; i < last - first; i++) {
+    next = next + 1 < last ? next + 1 : first
+    if (r.enemies[next].hp) return next
+  }
+  return current
+}
+
+function movingTarget(r: Run, first: number, seconds: number) {
+  const s = r.custom
+  if (first >= s.last) {
+    s.turnAt = 0
+    s.turnNext = -1
+    return -1
+  }
+  let target = s.marked
+  if (!s.turnAt) {
+    target = first
+    s.turnAt = s.enterAt + seconds
+    s.turnPeriod = seconds
+  } else if (!r.enemies[s.marked].hp || r.elapsed >= s.turnAt) {
+    target = nextSurvivor(r, s.marked)
+    s.turnAt = r.elapsed + seconds
+  }
+  const next = nextSurvivor(r, target)
+  s.turnNext = next === target ? -1 : next
+  if (s.turnNext < 0) s.turnAt = 0
+  return target
+}
+
 function roundsFor(ring: Ring): Rules {
   const rounds = ring.rounds
   const offsets = rounds.map((_, wave) => rounds.slice(0, wave).reduce((n, g) => n + g.group.length, 0))
@@ -56,10 +91,11 @@ function roundsFor(ring: Ring): Rules {
       r.custom.wave = 0
       r.custom.enterAt = 0
       r.custom.last = rounds[0].group.length
-      r.custom.marked = rounds[0].marked ? 0 : -1
+      r.custom.marked = rounds[0].marked || rounds[0].turn ? 0 : -1
+      if (rounds[0].turn) movingTarget(r, 0, rounds[0].turn)
       r.enemies.forEach((enemy, i) => {
         if (i >= r.custom.last) enemy.intangible = true
-        if (rounds[0].marked && i > 0 && i < r.custom.last) enemy.guarded = true
+        if (r.custom.marked === 0 && i > 0 && i < r.custom.last) enemy.guarded = true
       })
     },
     beforeMove(r) {
@@ -76,6 +112,10 @@ function roundsFor(ring: Ring): Rules {
         state.wave = ++wave
         state.enterAt = r.elapsed + 1.15
         state.reviveAt = 0
+        if (state.turnAt) {
+          state.turnAt = 0
+          state.turnNext = -1
+        }
         current = rounds[wave]
         first = offsets[wave]
       }
@@ -92,11 +132,11 @@ function roundsFor(ring: Ring): Rules {
       } else state.reviveAt = 0
       state.first = offsets[wave]
       state.last = state.first + current.group.length
-      state.marked = current.marked ? first : -1
+      state.marked = current.turn ? movingTarget(r, first, current.turn) : current.marked ? first : -1
       state.pulse = ring.pulse ?? 0
       for (const [i, enemy] of r.enemies.entries()) {
         if (i >= state.last || state.enterAt > r.elapsed) enemy.intangible = true
-        if (current.marked && i > first && i < state.last) enemy.guarded = true
+        if (state.marked >= 0 && i >= first && i < state.last && i !== state.marked) enemy.guarded = true
       }
     },
     contact(r) {
@@ -109,8 +149,10 @@ function roundsFor(ring: Ring): Rules {
       if (r.custom.enterAt > r.elapsed) return ['增援即将入场', progress]
       if (r.custom.reviveAt > r.elapsed)
         return ['连击 ' + (r.custom.reviveAt - r.elapsed).toFixed(1) + ' 秒', progress]
+      if (r.custom.turnAt > r.elapsed)
+        return ['轮换 ' + (r.custom.turnAt - r.elapsed).toFixed(1) + ' 秒', progress]
       const round = rounds[r.custom.wave ?? 0]
-      const task = round.marked ? '追击金标' : round.pair ? '双星连击' : '清场'
+      const task = round.marked || round.turn ? '追击金标' : round.pair ? '双星连击' : '清场'
       return [task + ' ' + ((r.custom.wave ?? 0) + 1) + '/' + rounds.length, progress]
     },
   }
@@ -349,4 +391,5 @@ export const arenas: CourseEntry[] = [
   ...rings.slice(0, 4).map(entry),
   classicEntry(11),
   ...rings.slice(4).map(entry),
+  ...marathon.map(entry),
 ]

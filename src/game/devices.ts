@@ -21,7 +21,16 @@ export const names: Record<Action, string> = {
   interact: '互动',
 }
 export const actions = Object.keys(defaults) as Action[]
+export const sceneryNames = { soft: '柔和', simple: '极简', full: '原景' } as const
+export type Scenery = keyof typeof sceneryNames
+export function isScenery(value: unknown): value is Scenery {
+  return typeof value === 'string' && Object.hasOwn(sceneryNames, value)
+}
+export function nextScenery(value: Scenery): Scenery {
+  return value === 'soft' ? 'simple' : value === 'simple' ? 'full' : 'soft'
+}
 export interface Settings {
+  scenery: Scenery
   keys: Record<Action, string>
   music: number
   effects: number
@@ -33,7 +42,7 @@ const volume = (n: unknown) =>
   typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100 ? Math.round(n) : 70
 
 export function readSettings(raw: string | null): Settings {
-  const base = { keys: { ...defaults }, music: 70, effects: 70, shake: true }
+  const base: Settings = { keys: { ...defaults }, music: 70, effects: 70, shake: true, scenery: 'soft' }
   try {
     const v = JSON.parse(raw ?? 'null')
     if (
@@ -46,10 +55,21 @@ export function readSettings(raw: string | null): Settings {
     base.music = volume(v?.music)
     base.effects = volume(v?.effects)
     base.shake = v?.shake !== false
+    if (isScenery(v?.scenery)) base.scenery = v.scenery
   } catch {
     /* Keep defaults. */
   }
   return base
+}
+
+export function saveSettings(settings: Settings, store?: Pick<Storage, 'setItem'>) {
+  if (!store) return false
+  try {
+    store.setItem(LAYOUT_KEY, JSON.stringify(settings))
+    return true
+  } catch {
+    return false
+  }
 }
 
 export function remap(settings: Settings, button: Action, code: string) {

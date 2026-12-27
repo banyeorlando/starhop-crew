@@ -1,3 +1,5 @@
+import type { Fleet } from '../fleet.ts'
+import { updrafts } from '../harbor.ts'
 import { Run, STEP, type Controls, type Surface } from '../run.ts'
 import { spots, type Point } from '../schema.ts'
 import { byId } from './rooms.ts'
@@ -40,6 +42,13 @@ export class BayWorld {
   private harborCrew: ReturnType<typeof shipmates> = []
   private from?: string
   private course?: string[]
+  harbor?: Fleet
+  private request?: string
+  takeRequest() {
+    const job = this.request
+    this.request = undefined
+    return job
+  }
   private clearRoom = false
   private echoRoom = false
   private passage = false
@@ -52,6 +61,31 @@ export class BayWorld {
     this.trial = trial
     this.save = trial ? readBay(null) : save
     this.enter(trial?.room ?? byId.get(save.room) ?? port)
+  }
+
+  connect(harbor: Fleet) {
+    if (this.trial) return
+    this.harbor = harbor
+    this.course = undefined
+    if (!this.run.elapsed && harbor.save.sites.bell && !this.run.aids && !this.whale) this.retry()
+  }
+
+  get weather() {
+    const climate = this.harbor?.save.weather
+    return !climate ||
+      climate === 'local' ||
+      this.whale ||
+      this.room.biome === 'cave' ||
+      this.room.biome === 'wreck'
+      ? this.room.weather
+      : climate
+  }
+  get updraft() {
+    return this.harbor?.save.weather === 'wind' ? updrafts[this.room.id] : undefined
+  }
+  get marker() {
+    const mark = this.harbor?.marker
+    return mark?.room === this.room.id ? mark : undefined
   }
 
   get trialCount() {
@@ -84,7 +118,8 @@ export class BayWorld {
   get route() {
     const next = this.guideTarget
     if (next) return [this.room.id, next.to]
-    return (this.course ??= this.inBattle || this.trial ? [this.room.id] : plotCourse(this.save))
+    return (this.course ??=
+      this.inBattle || this.trial ? [this.room.id] : plotCourse(this.save, this.harbor?.objective))
   }
   get destination() {
     return this.trial?.room ?? byId.get(this.route.at(-1)!)!
@@ -100,6 +135,14 @@ export class BayWorld {
       if (this.locked(guide)) return goals[this.room.id] ?? lockReason(this.save, guide)
       return '前往 ' + byId.get(guide.to)!.name
     }
+    const target = this.harbor?.objective
+    if (target && this.destination.id === target) {
+      if (target !== this.room.id) return '前往 ' + byId.get(this.route[1])!.name
+      if (this.harbor?.save.rescue === this.room.id)
+        return '救出' + this.room.items.find((i) => i.kind === 'crew')!.label
+      if (this.marker) return this.marker.action
+      return '已到达标记点'
+    }
     if (this.room.id === 'reef' && this.route.length === 1 && !this.solved) return '清除礁盘守卫'
     if (this.won) {
       const target = this.destination
@@ -112,6 +155,7 @@ export class BayWorld {
   }
 
   get hint() {
+    if (this.marker) return '找到发光包裹，站稳后互动 · ' + this.marker.action
     if (this.attempt && (this.attempt.target?.kind !== 'echo' || !this.frame.echo))
       return this.attempt.target?.hint ?? '机关已全部点亮，站上终点门台'
     if (this.whale) {
@@ -137,9 +181,12 @@ export class BayWorld {
 
   get prompt() {
     if (this.trial) return ''
+    if (this.run.status === 'playing' && this.marker && standing(this.run, this.marker, 15))
+      return this.marker.action
     const focus = this.focus
     if (!focus) {
       const mate = this.speaker
+      if (mate && this.harbor?.jobFor(mate.id)) return mate.name + ' · 查看委托'
       return mate ? '与' + mate.name + '交谈' : ''
     }
     if ('to' in focus) {
@@ -182,6 +229,7 @@ export class BayWorld {
 
   private enter(room: BayRoom, from?: string, challenge?: Encore) {
     this.guideDoor = undefined
+    this.request = undefined
     if (this.trial) {
       Object.assign(this.save, readBay(null))
       this.attempt = new TrialProgress(this.trial)
@@ -217,10 +265,21 @@ export class BayWorld {
         this.whale && this.save.flags.lift && !this.stormMode ? spots([9, 14], [19, 14]) : room.level.springs,
       rules: {
         exitOpen: () => this.trialReady,
+        beforeMove: (r: Run) => {
+          const spot = this.updraft
+          if (spot && !r.grounded && Math.abs(r.x - spot.x) < 18 && r.y < spot.y && r.y > spot.y - 136)
+            r.vy = Math.min(r.vy, -210)
+        },
         contact: (r: Run, feet: number) => this.contact(r, feet),
       },
     }
-    this.run = new Run(level)
+    const bell = this.stormMode || this.trial ? 0 : this.harbor?.save.sites.bell
+    this.run = new Run(
+      level,
+      0,
+      bell ? { capacity: 3, hearts: 3, guards: bell - 1, jumps: 0, magnet: 0, ropes: 0 } : undefined,
+    )
+    if (bell) this.run.invincible = 3
     this.run.direction = spawn.x > level.width / 2 ? -1 : 1
     for (const n of this.save.fruits[room.id] ?? []) this.run.collected.add(n)
     const rock = room.items.find((i) => i.kind === 'rock')
@@ -357,6 +416,7 @@ export class BayWorld {
       }
       case 'crew':
         this.save.crew.push(id)
+        this.harbor?.arrived()
         this.tell('救出' + item.label + ' · 已送回晨星港')
         break
       case 'chest':
@@ -470,10 +530,19 @@ export class BayWorld {
       return
     }
     if (!couldInteract || !frame.interact || run.status !== 'playing') return
+    const mark = this.marker
+    if (mark && this.harbor?.visit(this.room.id, run.x, run.y, run.grounded)) {
+      const next = this.harbor.marker
+      this.course = undefined
+      this.tell(next ? mark.action + ' · 去' + byId.get(next.room)!.name : '委托完成 · 去晨星港领取木料', 3.5)
+      run.events.push({ type: 'key', x: mark.x, y: mark.y - 16 })
+      return
+    }
     const target = this.focus
     if (!target) {
       const mate = this.speaker
       if (mate) {
+        this.request = this.harbor?.jobFor(mate.id)?.id
         this.tell(advice(mate.id, this.save), 3.8)
         run.events.push({ type: 'key', x: mate.x, y: mate.y - 26 })
       }

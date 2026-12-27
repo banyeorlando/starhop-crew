@@ -811,12 +811,45 @@ dialog::backdrop {
 .issue.warning strong {
   color: var(--gold);
 }
+.catalog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.catalog .modal-title {
+  flex: none;
+}
+.catalog .modal-body {
+  grid-template-rows: auto auto minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+.sample-nav,
+.sections {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.sample-nav {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.sections .btn {
+  padding-inline: 9px;
+  font-size: 12px;
+}
 .samples {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
 }
 .samples-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  align-content: start;
+  grid-auto-rows: max-content;
+  padding: 2px;
   display: grid;
   gap: 12px;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1426,5 +1459,42 @@ dialog::backdrop {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+}
+
+@media (max-height: 510px) {
+  .catalog .modal-body > p {
+    display: none;
+  }
+  .catalog .modal-body {
+    grid-template-rows: auto minmax(0, 1fr);
+    padding-block: 6px;
+    gap: 6px;
+  }
+  .catalog .modal-title {
+    padding-block: 3px;
+  }
+}
+@media (max-width: 760px) {
+  .catalog .modal-body {
+    padding-inline: 9px;
+  }
+  .catalog .sample-nav {
+    gap: 6px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .catalog .samples,
+  .catalog .sections {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .catalog .sections {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .catalog .sample-nav .btn {
+    padding-inline: 0;
+    font-size: clamp(10px, 3.1vw, 13px);
+    white-space: nowrap;
   }
 }

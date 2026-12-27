@@ -130,7 +130,11 @@ export function puzzleRules(circuit: Circuit): PuzzleRules {
         r.custom.relayIndex = i
         r.custom.relayEnd = r.activated.size < r.level.tokens.length ? r.elapsed + circuit.relaySeconds : 0
       }
-      if (circuit.consume && locks[i]) r.custom.energy = power(r) & ~locks[i]
+      if (circuit.consume && locks[i]) {
+        r.custom.energy = power(r) & ~locks[i]
+        const timer = 'timer' + locks[i]
+        if (r.custom[timer]) r.custom[timer] = 0
+      }
     },
     exitOpen(r) {
       return r.activated.size === r.level.tokens.length && lit(r, exitMask)
@@ -142,9 +146,10 @@ export function puzzleRules(circuit: Circuit): PuzzleRules {
       const total = r.level.tokens.length
       if (n === total) return ['点亮门顶灯', total / (total + 1)]
       const label = r.level.mode === 'runes' ? '符文' + (n + 1) + '号' : '钥匙' + n + '/' + total
-      const remaining =
-        Math.max(0, r.custom.relayEnd || 0, r.custom.timer1 || 0, r.custom.timer2 || 0, r.custom.timer4 || 0) -
-        r.elapsed
+      // Timed plates have their own bars. While a relay runs, show its deadline here.
+      const deadline =
+        r.custom.relayEnd || Math.max(r.custom.timer1 || 0, r.custom.timer2 || 0, r.custom.timer4 || 0)
+      const remaining = deadline - r.elapsed
       return [
         label + (remaining > 0 ? ' ' + (Math.ceil(remaining * 10 - 1e-7) / 10).toFixed(1) + 's' : ''),
         n / (exitMask ? total + 1 : total),

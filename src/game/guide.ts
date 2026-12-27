@@ -1,5 +1,5 @@
 import type { Hero } from './heroes.ts'
-import { levels, routes } from './levels.ts'
+import { levels, routes, type CourseEntry } from './levels.ts'
 import { playRoute } from './replay.ts'
 import { Run, type Controls } from './run.ts'
 
@@ -32,11 +32,17 @@ export class Guide {
     this.paused = !this.paused
   }
 
-  constructor(index: number, previous: Run, previousScreen: Guide['previousScreen'], review?: Review) {
+  constructor(
+    index: number | CourseEntry,
+    previous: Run,
+    previousScreen: Guide['previousScreen'],
+    review?: Review,
+  ) {
     this.previous = previous
     this.previousScreen = previousScreen
-    this.run = new Run(levels[index], previous.limit)
-    this.route = routes[index]
+    const room = typeof index === 'number' ? { level: levels[index], route: routes[index] } : index
+    this.run = new Run(room.level, previous.limit)
+    this.route = room.route
     this.actor = review?.actor
     this.label = review?.label ?? '通关示范'
     this.inputs = review?.inputs

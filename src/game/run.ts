@@ -21,6 +21,15 @@ export interface Controls {
   held: boolean
   drop?: boolean
 }
+// Bonuses are attached to a single adventure room, never to the shared level.
+export interface Aids {
+  hearts: number
+  capacity: number
+  magnet: number
+  jumps: number
+  guards: number
+  ropes: number
+}
 export interface Surface extends Platform {
   homeX: number
   homeY: number
@@ -31,6 +40,7 @@ export type Cue =
   'jump' | 'flip' | 'land' | 'spring' | 'fruit' | 'flag' | 'hurt' | 'finish' | 'stomp' | 'key' | 'open' | 'warning'
 export interface RunEvent extends Point {
   type: Cue
+  reason?: 'token' | 'airJump'
 }
 
 export function sawX(hazard: Hazard & { kind: 'saw' }, time: number) {
@@ -76,10 +86,14 @@ export class Run {
   private buffer = 0
   private canFlip = true
   private boosted = false
+  private extra = 0
+  readonly aids?: Aids
 
-  constructor(level: Level, limit = 0) {
+  constructor(level: Level, limit = 0, aids?: Aids) {
     this.limit = limit
-    this.hearts = this.maxHearts = limit > 0 ? 1 : 3
+    this.aids = aids && !limit ? { ...aids } : undefined
+    this.maxHearts = limit > 0 ? 1 : (this.aids?.capacity ?? 3)
+    this.hearts = this.aids?.hearts ?? this.maxHearts
     this.level = level
     this.enemies = level.enemies.map((spawn) => new Enemy(spawn))
     this.platforms = level.platforms.map((p) => ({ ...p, homeX: p.x, homeY: p.y, age: 0 }))
@@ -170,13 +184,15 @@ export class Run {
     }
     this.grace = this.on ? 0.09 : Math.max(0, this.grace - STEP)
     this.buffer = input.pressed ? 0.115 : Math.max(0, this.buffer - STEP)
-    if (this.buffer && (this.grace || this.canFlip)) {
+    if (this.on && this.aids) this.extra = this.aids.jumps
+    if (this.buffer && (this.grace || this.canFlip || this.extra)) {
       const flip = !this.grace
+      if (flip && !this.canFlip) this.extra--
       this.vy = flip ? -JUMP * 0.95 : -JUMP
       this.canFlip = !flip
       this.boosted = false
       this.flipTime = flip ? 0.3 : 0
-      this.emit(flip ? 'flip' : 'jump')
+      this.emit(flip ? 'flip' : 'jump', this, flip ? 'airJump' : undefined)
       this.on = undefined
       this.grace = this.buffer = 0
     }
@@ -194,8 +210,8 @@ export class Run {
     if (!wasOpen && this.exitOpen) this.emit('open', this.level.goal)
   }
 
-  private emit(type: Cue, at: Point = this) {
-    this.events.push({ type, x: at.x, y: at.y })
+  private emit(type: Cue, at: Point = this, reason?: RunEvent['reason']) {
+    this.events.push({ type, x: at.x, y: at.y, reason })
   }
 
   private over(p: Surface) {
@@ -322,18 +338,31 @@ export class Run {
     if (this.on && (this.y !== this.on.y || !this.over(this.on))) {
       this.on = this.platforms.find((p) => p.y === this.y && this.over(p) && p.age <= 0.4)
     }
-    if (this.y > FALL_LIMIT || (!this.invincible && contact)) {
-      this.hearts--
+    const fell = this.y > FALL_LIMIT
+    if (!fell && !this.invincible && contact && this.aids?.guards) {
+      this.aids.guards--
+      this.invincible = 1.2
+      this.emit('key')
+    }
+    if (fell || (!this.invincible && contact)) {
+      const rescued = fell && this.aids && this.aids.ropes > 0
+      if (rescued) this.aids!.ropes--
+      else this.hearts--
       this.status = 'hurt'
       this.hurtTime = 0.52
       this.vx = this.vy = 0
       this.on = undefined
-      this.emit('hurt')
+      this.emit(rescued ? 'key' : 'hurt')
       return
     }
+    const radius = this.aids?.magnet ?? 0
     for (const [index, fruit] of this.level.fruitSpots.entries()) {
       if (this.collected.has(index)) continue
-      if (Math.abs(this.x - fruit.x) <= 15 && Math.abs(this.y - 11 - fruit.y) <= 18 && this.canReach(fruit)) {
+      if (
+        Math.abs(this.x - fruit.x) <= 15 + radius &&
+        Math.abs(this.y - 11 - fruit.y) <= 18 + radius &&
+        this.canReach(fruit)
+      ) {
         this.collected.add(index)
         this.emit('fruit', fruit)
       }
@@ -346,7 +375,7 @@ export class Run {
       if (Math.abs(this.x - token.x) <= 15 && Math.abs(this.y - 12 - token.y) <= 18 && this.canReach(token)) {
         this.activated.add(i)
         this.level.rules?.onToken?.(this, i)
-        this.emit('key', token)
+        this.emit('key', token, 'token')
       }
     }
     const { flag, goal } = this.level

@@ -2,6 +2,7 @@ import type { Scene } from 'phaser'
 import type { BayRoom } from '../../game/bay/types.ts'
 import type { Viewport } from '../../ui/layout.ts'
 import type { BayObject } from './frames.ts'
+import type { Layers } from './scenery.ts'
 
 export function image(scene: Scene, key: BayObject, x: number, y: number, depth = 2) {
   return scene.add.image(x, y, 'bay/objects', key).setOrigin(0.5, 1).setDepth(depth)
@@ -30,7 +31,7 @@ export function platformTops(room: BayRoom) {
   return tiles
 }
 
-export function bayTerrain(scene: Scene, room: BayRoom, view: Viewport) {
+export function bayTerrain(scene: Scene, room: BayRoom, view: Viewport, style: Layers) {
   const bottom = view.height - view.offsetY
   const text = 'bay/terrain'
   const tiles = platformTops(room)
@@ -57,16 +58,25 @@ export function bayTerrain(scene: Scene, room: BayRoom, view: Viewport) {
         .setAlpha(0.94)
     }
   }
+  const edgeLight = style.detail < 1 ? scene.add.graphics().setDepth(0.1) : undefined
+  const shade = style.detail < 1 ? scene.add.graphics().setDepth(-0.9) : undefined
   for (const [i, p] of room.level.platforms.entries()) {
-    if (p.kind !== 'island') continue
+    if (p.kind === 'ground' || p.kind === 'island') {
+      edgeLight?.fillStyle(0xfffadd, style.detail ? 0.72 : 0.97).fillRect(p.x + 1, p.y + 1, p.width - 2, 1)
+      if (p.kind === 'island') shade?.fillStyle(0x111738, 0.4).fillRect(p.x, p.y + 3, p.width, 15)
+    }
+    if (p.kind !== 'island' || !style.decor) continue
     if (p.width >= 64 && i % 2 === 1) {
       for (const x of [p.x + 10, p.x + p.width - 10])
         image(scene, 'rope', x, p.y + 43, -1)
-          .setAlpha(0.68)
+          .setAlpha(0.68 * style.decor)
           .setScale(0.55)
       const left = p.x + 10,
         right = p.x + p.width - 10
-      const wire = scene.add.graphics().setDepth(-2).fillStyle(0x26204e, 0.85)
+      const wire = scene.add
+        .graphics()
+        .setDepth(-2)
+        .fillStyle(0x26204e, 0.85 * style.decor)
       for (let x = left; x <= right; x += 2)
         wire.fillRect(x, p.y + 42 + Math.round(5 * Math.sin((Math.PI * (x - left)) / (right - left))), 2, 1)
     }
@@ -82,9 +92,10 @@ export function bayTerrain(scene: Scene, room: BayRoom, view: Viewport) {
     for (let y = roof; y < bottom; y += 43)
       image(scene, 'post', x, y + 43, -3)
         .setScale(1.41, 1)
-        .setAlpha(0.88)
+        .setAlpha(0.46 + 0.42 * style.decor)
+    if (!style.decor) continue
     for (let y = roof + 59; y < bottom; y += 112) {
-      image(scene, 'lantern', x, y, -2)
+      image(scene, 'lantern', x, y, -2).setAlpha(0.4 + 0.6 * style.decor)
       scene.add.ellipse(x, y - 12, 30, 30, 0xffb632, 0.19).setDepth(-3)
     }
     if (left > -20) continue

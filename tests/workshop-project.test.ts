@@ -4,7 +4,7 @@ import { levels } from '../src/game/levels.ts'
 import { blank, template } from '../src/workshop/board.ts'
 import * as io from '../src/workshop/project.ts'
 
-test('84 关从纯 JSON 重新构建后都能以真实操作三星通关，修改后不沿用失效记录', () => {
+test('252 关从纯 JSON 重新构建后都能以真实操作三星通关，修改后不沿用失效记录', () => {
   assert.equal(typeof io.proof, 'function')
   for (const [i, l] of levels.entries()) {
     const draft = io.classicProject(i)

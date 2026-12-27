@@ -29,7 +29,13 @@ const groups: Record<Mode, CourseEntry[]> = {
   survive: survival,
   boss: bosses,
 }
-const entries = modes.flatMap((mode) => groups[mode])
+export const CHAPTER_SIZE = 12
+export const chapters = ['初航', '远行', '巅峰']
+export const chapterRanks = [ranks, ['探路', '破阵', '涉险', '破浪'], ['疾行', '绝境', '极限', '传奇']]
+// Keep the original 84 indices stable for old routes and workshop templates.
+const entries = chapters.flatMap((_, page) =>
+  modes.flatMap((mode) => groups[mode].slice(page * CHAPTER_SIZE, (page + 1) * CHAPTER_SIZE)),
+)
 export const levels = entries.map((entry) => entry.level)
 export const routes = entries.map((entry) => entry.route)
 export const stageIds = entries.map(({ level, legacy }) =>
@@ -41,6 +47,12 @@ export const byMode = Object.fromEntries(
 
 export function rank(index: number) {
   return byMode[levels[index].mode].indexOf(index)
+}
+export function chapter(index: number) {
+  return Math.floor(rank(index) / CHAPTER_SIZE)
+}
+export function onPage(index: number, page: number) {
+  return byMode[levels[index].mode].slice(page * CHAPTER_SIZE, (page + 1) * CHAPTER_SIZE)
 }
 export function tier(index: number) {
   return Math.min(3, Math.floor(rank(index) / 3))

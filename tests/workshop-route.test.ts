@@ -8,7 +8,7 @@ import { starter } from '../src/workshop/edit.ts'
 import { classicProject, typeScript } from '../src/workshop/project.ts'
 import * as routes from '../src/workshop/route.ts'
 
-test('工坊可生成游戏原生 15 Hz 示范，84 关与示例导出后实际三星、终点落地并触发旗帜', () => {
+test('工坊可生成游戏原生 15 Hz 示范，252 关与示例导出后实际三星、终点落地并触发旗帜', () => {
   assert.equal(typeof routes.verifiedRoute, 'function')
   for (const p of [starter(), ...levels.map((_, i) => classicProject(i))]) {
     const route = routes.verifiedRoute(p)

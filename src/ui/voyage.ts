@@ -9,7 +9,7 @@ import { button, heartRow, square, tools } from './screens.ts'
 import { medalNames, type TrialBook } from '../game/duo.ts'
 import { duoPanel, duoPause, type TrialPage } from './duo.ts'
 import { clock } from '../game/profile.ts'
-import { actionHint, readSettings, withKeys, type Settings } from '../game/devices.ts'
+import { actionHint, readSettings, withKeys, sceneryNames, type Scenery, type Settings } from '../game/devices.ts'
 
 export type Page =
   | 'depart'
@@ -79,9 +79,11 @@ function formation(v: Voyage, editing: boolean) {
 
 function chart(w: BayWorld, id: string) {
   const target = byId.get(id) ?? w.room
+  const harbor = w.harbor
+  const site = harbor?.save.sites.chart ?? 0
   const visible = (r: BayRoom) => w.save.visited.includes(r.id)
   const known = (r: BayRoom) =>
-    visible(r) || w.route.includes(r.id) || r.doors.some((d) => w.save.visited.includes(d.to))
+    site === 2 || visible(r) || w.route.includes(r.id) || r.doors.some((d) => w.save.visited.includes(d.to))
   const lines: string[] = []
   const buttons = rooms
     .map((r) => {
@@ -102,31 +104,37 @@ function chart(w: BayWorld, id: string) {
       return `<button data-action="locate-${r.id}" aria-label="${label}${here ? ' · 当前位置' : ''}" aria-pressed="${target.id === r.id}"
      class="stop ${here ? 'here' : ''} ${visible(r) ? 'charted' : ''} ${w.route.includes(r.id) ? 'route' : ''}" style="grid-column:${r.col + 1};grid-row:${r.row + 1}">
      <i style="${known(r) ? "background-image:url('" + asset('bay/coast-' + r.id + '.png') + "')" : ''}"></i>
-     <span>${known(r) ? label : '？'}</span>${here ? icon('jump') : ''}</button>`
+     <span>${known(r) ? label : '？'}</span>${here ? icon('jump') : harbor?.objective === r.id ? icon('flag') : ''}</button>`
     })
     .join('')
-  const roomStatus = visible(target)
-    ? [
-        '水果 ' + (w.save.fruits[target.id]?.length ?? 0) + '/' + target.level.fruitSpots.length,
-        target.items.some((x) => x.kind === 'chest')
-          ? w.save.chests.includes(target.id)
-            ? '珍藏已取'
-            : '有宝箱'
-          : '',
-        target.items.some((x) => x.kind === 'crew') ? (w.save.crew.includes(target.id) ? '已救援' : '有船员') : '',
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    : known(target)
-      ? target.tip
-      : '靠近这里，揭开迷雾'
+  const roomStatus =
+    visible(target) || site === 2
+      ? [
+          '水果 ' + (w.save.fruits[target.id]?.length ?? 0) + '/' + target.level.fruitSpots.length,
+          target.items.some((x) => x.kind === 'chest')
+            ? w.save.chests.includes(target.id)
+              ? '珍藏已取'
+              : '有宝箱'
+            : '',
+          target.items.some((x) => x.kind === 'crew')
+            ? w.save.crew.includes(target.id)
+              ? '已救援'
+              : '有船员'
+            : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : known(target)
+        ? target.tip
+        : '靠近这里，揭开迷雾'
   return modal(
     '潮汐海图',
     `
    <div class="chart-line"><span>金线指引　<b>${w.objective}</b></span><span>已到访 ${w.stats.rooms}/${rooms.length}</span></div>
    <div class="bay-chart"><svg viewBox="0 0 360 144" preserveAspectRatio="none" aria-hidden="true">${lines.join('')}</svg>${buttons}</div>
    <div class="chart-footer"><span><strong>${known(target) ? target.name : '未知海域'}${target === w.room ? ' · 当前位置' : ''}</strong><small>${roomStatus}</small></span>
-    ${w.canTravel(target.id) ? mini('travel', '快速前往') : mini('manifest', '航海日志')}${mini('back', '返回')}</div>
+    ${site ? mini('pin', harbor?.save.pin === id ? '取消标记' : '标记') : ''}
+    ${w.canTravel(target.id) ? mini('travel', '快速前往') : site ? '' : mini('manifest', '航海日志')}${mini('back', '返回')}</div>
    <p class="chart-legend">选择已到访地点可快速前往　·　${w.route.length > 1 ? '目的地 ' + w.destination.name : '本地目标'}</p>`,
     'chart-dialog',
   )
@@ -226,10 +234,11 @@ function pair(lead: Hero, buddy: Hero) {
   return `<div class="bay-lead" style="--tag:${traits[lead].color}">${portrait(lead)}<span>${traits[lead].name}<i id="ready-skill"></i></span></div><div class="bay-second">${portrait(buddy)}</div>`
 }
 
-function pausePanel(v: Voyage, page: 'lost' | 'pause') {
+function pausePanel(v: Voyage, page: 'lost' | 'pause', scenery: Scenery) {
   const w = v.world
   const lost = page === 'lost'
-  if (w.trial) return duoPause(w, lost)
+  const switcher = lost ? '' : mini('cycle-scenery', '背景 · ' + sceneryNames[scenery])
+  if (w.trial) return duoPause(w, lost, switcher)
   return modal(
     lost ? '潮汐再起' : '远征暂停',
     `
@@ -239,7 +248,7 @@ function pausePanel(v: Voyage, page: 'lost' | 'pause') {
  ${button(lost ? 'retry' : 'back', lost ? '再试一次' : '继续远征', lost ? 'restart' : 'play', 'primary')}
  <div>${mini('chart', '潮汐海图')}${mini('arrange', '变更队伍')}${mini('manual', '航行手册')}${mini('manifest', '航海日志')}${mini('pilot', '领航示范')}${mini('home', '返回首页')}</div>
  <small>${v.temporary ? '进度仅在本页保留' : '已自动保存地点和收集品'}</small>
- ${lost ? '' : mini('retry', '重新进入此地')}
+ <section class="dock-tools">${mini('harbor', '晨星港')}${switcher}${lost ? '' : mini('retry', '重新进入此地')}</section>
  </div>`,
     'bay-pause',
     !lost,
@@ -254,6 +263,7 @@ export function voyagePanel(
   muted = false,
   pilot?: PilotBar,
   book?: TrialBook,
+  scenery: Scenery = 'soft',
 ): string {
   const w = v.world
   if (page === 'duos' || page === 'duo-brief' || page === 'duo-end') return duoPanel(page, selected, book!, w)
@@ -272,7 +282,7 @@ export function voyagePanel(
       'itinerary-dialog',
     )
   if (page === 'manual') return manual()
-  if (page === 'lost' || page === 'pause') return pausePanel(v, page)
+  if (page === 'lost' || page === 'pause') return pausePanel(v, page, scenery)
   return modal(
     '鲸歌重现',
     `
@@ -354,6 +364,7 @@ export function voyageHint(v: Voyage, ready: boolean, complete: boolean) {
   const press = (key: string, label: string) => '<kbd>' + key + '</kbd> ' + label
   if (complete && w.trial) return w.trial.name + ' · ' + medalNames[w.trialMedal] + '示范完成'
   if (complete && w.won) return w.message || '领航完成 · 鲸歌重现'
+  if (ready && w.marker) return w.hint
   if (ready) return w.room.id === 'port' ? '向右进入鱼市，或跃上左侧苗圃平台' : w.hint
   if (r.status === 'hurt') return '受伤了 · 从入口再试'
   if (r.status === 'finished' && w.trial) return '试炼完成 · ' + medalNames[w.trialMedal]

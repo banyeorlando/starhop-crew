@@ -72,6 +72,9 @@ export class HudClearance {
     const scaleX = this.width / root.width,
       scaleY = this.height / root.height
     for (const panel of this.panels.keys()) {
+      // Read an interaction prompt at its normal anchor even if it was
+      // temporarily moved to the top to avoid obscuring the player.
+      if (panel.classList.contains('bay-tip')) panel.classList.remove('over-hero')
       const rect = panel.getBoundingClientRect()
       this.panels.set(panel, {
         left: (rect.left - root.left) * scaleX,

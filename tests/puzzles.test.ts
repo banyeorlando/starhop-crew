@@ -58,6 +58,32 @@ test('限时踏板的电力会耗尽，离开再回来可重新点亮', () => {
   assert.equal(r.activated.size, 1)
 })
 
+test('限时能量被消耗后，对应的计时条立即清空', () => {
+  const r = challenge({ pads: [{ ...at(2, 14), mask: 1, seconds: 4 }], locks: [1, 0], consume: true })
+  play(r)
+  assert.ok(r.custom.timer1 > r.elapsed)
+  r.x = 128
+  play(r)
+  assert.equal(circuits.power(r), 0)
+  assert.equal(r.custom.timer1, 0)
+  assert.deepEqual(r.level.rules!.mission!(r), ['钥匙1/2', 0.5])
+})
+
+test('同时开启踏板和接力倒计时时，任务栏显示接力剩余时间', () => {
+  const r = challenge({
+    pads: [{ ...at(2, 14), mask: 3, seconds: 5 }],
+    locks: [1, 2],
+    consume: true,
+    relaySeconds: 2.4,
+  })
+  play(r)
+  r.x = 128
+  play(r)
+  assert.equal(circuits.power(r), 2)
+  assert.ok(r.custom.timer2 > r.custom.relayEnd)
+  assert.match(r.level.rules!.mission!(r)[0], /2\.4s/)
+})
+
 test('双联踏板每次落脚只切换一次且各局独立，星门需要所有指定灯点亮', () => {
   const plan: circuits.Circuit = {
     pads: [
@@ -117,11 +143,11 @@ test('充能符文必须按序触发，耗能后需重新踩踏板', () => {
   assert.ok(r.exitOpen)
 })
 
-test('密室和解谜各十二关，保留旧图与路线，新增关卡全部可以无伤全收集', () => {
+test('密室和解谜各三十六关，保留旧图与路线，新增关卡全部可以无伤全收集', () => {
   for (const mode of ['keys', 'runes'] as const) {
     const pack = chapters[mode]
-    assert.equal(pack?.length, 12, mode)
-    assert.equal(new Set(pack.map((e) => e.level.name)).size, 12)
+    assert.equal(pack.length, 36, mode)
+    assert.equal(new Set(pack.map((e) => e.level.name)).size, 36)
     for (const { level, route, legacy } of pack) {
       assert.equal(level.mode, mode)
       assert.ok(level.tokens.length <= 9)
@@ -141,6 +167,39 @@ test('密室和解谜各十二关，保留旧图与路线，新增关卡全部�
       assert.equal(r.stars, 3, level.name)
       assert.equal(r.activated.size, level.tokens.length, level.name)
     }
+  }
+})
+
+test('新增密室和解谜地形各异，出生点安全，收集物避开机关和顶部任务栏', () => {
+  const maps = [...chapters.keys.slice(12), ...chapters.runes.slice(12)]
+  const shapes = maps.map(({ level }) =>
+    level.platforms
+      .map((p) => JSON.stringify(p))
+      .sort()
+      .join('|'),
+  )
+  assert.equal(new Set(shapes).size, 48)
+  for (const { level } of maps) {
+    const r = new Run(level)
+    const { gates = [], pads = [], portals = [], locks = [] } = circuits.circuitFor(r)!
+    assert.ok(level.tokens.length >= 6 && level.fruitSpots.length >= 8, level.name)
+    for (const gate of gates) {
+      const crosses = portals.some(([a, b]) => (a.x - gate.x) * (b.x - gate.x) < 0)
+      assert.ok(crosses || (gate.mask && pads.some((p) => p.mask & gate.mask)), level.name)
+    }
+    // The lock's coloured symbol extends 19 pixels above its token.
+    for (const [i, p] of level.tokens.entries()) {
+      if (locks[i] && Math.abs(p.x - level.width / 2) <= 64) assert.ok(p.y >= 64, level.name)
+    }
+    for (const p of [...level.tokens, ...level.fruitSpots]) {
+      assert.ok(!pads.some((d) => Math.abs(p.x - d.x) < 22 && Math.abs(p.y - d.y + 7) < 16), level.name)
+      assert.ok(!portals.flat().some((d) => Math.abs(p.x - d.x) < 20 && Math.abs(p.y - d.y + 16) < 24), level.name)
+      assert.ok(!gates.some((d) => Math.abs(p.x - d.x) < 15), level.name)
+    }
+    for (let i = 0; i < 120; i++) play(r)
+    assert.equal(r.status, 'playing', level.name)
+    assert.equal(r.hearts, 3, level.name)
+    assert.ok(r.grounded, level.name)
   }
 })
 

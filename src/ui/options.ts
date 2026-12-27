@@ -1,4 +1,4 @@
-import { actions, keyName, names, type Settings, type Action } from '../game/devices.ts'
+import { actions, keyName, names, sceneryNames, type Settings, type Action } from '../game/devices.ts'
 import { square } from './screens.ts'
 import { icon } from './icons.ts'
 
@@ -21,11 +21,17 @@ function mixer(p: Settings) {
  <input type="range" id="${id}" min="0" max="100" step="5" value="${p[id]}"><output for="${id}">${p[id]}%</output></label>`,
     )
     .join('')}
- <button data-action="shake" aria-pressed="${p.shake}">镜头震动<span>${p.shake ? '开' : '关'}</span></button></div>
- <p>音量分别控制曲目与操作音效，快捷键 M 可一键静音。</p>`
+ <button data-action="shake" aria-pressed="${p.shake}">镜头震动<span>${p.shake ? '开' : '关'}</span></button>
+ <div class="scenery-picker" role="group" aria-label="关卡背景">关卡背景
+ ${Object.entries(sceneryNames)
+   .map(
+     ([id, title]) => `<button data-action="scenery-${id}" aria-pressed="${p.scenery === id}">${title}</button>`,
+   )
+   .join('')}</div></div>
+ <p>${p.scenery === 'soft' ? '淡化远处建筑和机械，突出角色、机关与落脚点。' : p.scenery === 'simple' ? '隐藏远征中的装饰建筑和机械，减少飘落特效。' : '保留完整的建筑、机械和环境动效。'}</p>`
 }
 function backup(preview: boolean) {
-  return `<p>把进度带到另一台设备，包括经典成绩和最佳录像、海湾探索、试炼勋章与尾迹。工坊草稿从工坊单独导出。</p>
+  return `<p>把进度带到另一台设备，包括经典成绩和最佳录像、海湾探索、试炼勋章、港口建设与无限冒险。工坊草稿从工坊单独导出。</p>
  <div class="save-actions"><button class="bay-mini" data-action="save-file">${icon('flag')}导出存档</button>
  <button class="bay-mini" data-action="load-file">${icon('replay')}导入存档</button>
  <input type="file" accept=".json,application/json" id="progress-file" hidden></div>

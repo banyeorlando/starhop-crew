@@ -1,4 +1,5 @@
 import { readBay, bayStats, trials, type BaySave, type BayFlag } from './bay/index.ts'
+import { FLEET_KEY, mergeFleet, readFleet, balance, resources, type FleetSave } from './fleet.ts'
 import { readTeam, type Team } from './crew.ts'
 import { DUO_SAVE, TrialBook } from './duo.ts'
 import { stageIds, modes } from './levels.ts'
@@ -19,6 +20,7 @@ interface Archive {
   bay: BaySave | null
   team: Team | null
   duo: { records: DuoRecords }
+  fleet?: FleetSave
   clips: Clip[]
 }
 export interface ArchivePlan {
@@ -121,6 +123,8 @@ export function exportArchive(store: Pick<Store, 'getItem'>): string {
     duo: { records: readDuo(read(DUO_SAVE)).records },
     clips: [],
   }
+  const fleet = read(FLEET_KEY)
+  if (fleet) file.fleet = readFleet(fleet)
   // This list is intentionally fixed. Never enumerate origin storage.
   for (const [index] of stageIds.entries())
     for (const trial of [false, true]) {
@@ -155,6 +159,7 @@ function verified(text: string) {
       duo: { records: readDuo(JSON.stringify(raw.duo)).records },
       clips: [],
     }
+    if (Object.hasOwn(raw, 'fleet')) file.fleet = readFleet(JSON.stringify(raw.fleet))
     for (const value of raw.clips) {
       if (!object(value) || typeof value.stage !== 'string' || typeof value.trial !== 'boolean') throw Error()
       const index = stageIds.indexOf(value.stage)
@@ -322,6 +327,30 @@ export function planArchive(text: string, store: Store): ArchivePlan {
   }
   if (medals || trialTimes) {
     changes.set(DUO_SAVE, JSON.stringify(duo))
+  }
+
+  if (file.fleet) {
+    const raw = read(FLEET_KEY)
+    const local = readFleet(raw)
+    const next = raw ? mergeFleet(local, file.fleet) : file.fleet
+    // Two islands can use the same original timbers on different buildings.
+    // Credit the exact shortfall once, after merging stars and map progress.
+    const harbor = bayFrom(changes.get(BAY_SAVE) ?? read(BAY_SAVE)) ?? readBay(null)
+    const credit = Math.max(0, -balance(resources(next, own, harbor)))
+    if (credit) next.grant = (next.grant ?? 0) + credit
+    if (!matches(local, next)) {
+      changes.set(FLEET_KEY, JSON.stringify(next))
+      const built = Object.values(next.sites).reduce((n, x) => n + x, 0)
+      lines.push(
+        '晨星港　建设 ' +
+          built +
+          '/8 · 委托 ' +
+          next.claimed.length +
+          '/12 · 在途航线 ' +
+          Object.keys(next.trips).length +
+          (credit ? ' · 共建补贴 +' + credit : ''),
+      )
+    }
   }
 
   let clips = 0

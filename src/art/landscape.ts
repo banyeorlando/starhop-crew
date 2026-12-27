@@ -1,6 +1,7 @@
 import type { Scene } from 'phaser'
 import type { Viewport } from '../ui/layout.ts'
 import type { Plant } from './frames.ts'
+import type { Scenery } from '../game/devices.ts'
 
 export function plant(scene: Scene, theme: number, frame: Plant, x: number, y: number, scale = 1) {
   return scene.add
@@ -45,9 +46,17 @@ export function terrain(
   }
 }
 
+export function landscapeDetail(mode: Scenery | undefined, theme: number) {
+  // The title scene and editor previews keep the full artwork.
+  if (mode === 'full' || !mode || theme === 8) return { castle: 0.48, ambient: 1, particles: 1, parallax: 1 }
+  if (mode === 'simple') return { castle: 0, ambient: 0.2, particles: 0, parallax: 0.42 }
+  return { castle: 0.16, ambient: 0.68, particles: 0.53, parallax: 0.86 }
+}
+
 // The camera moves in world pixels. Parallax positions also snap to pixels to avoid shimmer.
 export function landscape(scene: Scene, theme: number, view: Viewport) {
   const { width, height } = view
+  const detail = landscapeDetail(scene.registry.get('scenery'), theme)
   const ratio = height / 270
   const span = Math.round(768 * ratio)
   const origin = Math.round((width - span) / 2)
@@ -57,12 +66,13 @@ export function landscape(scene: Scene, theme: number, view: Viewport) {
         .image(0, 0, 'valley-' + theme, frame)
         .setOrigin(0)
         .setDisplaySize(span, height)
+        .setAlpha(frame ? detail.parallax : 1)
         .setDepth(-20 + frame * 3)
         .setScrollFactor(0),
     )
     return { speed, tiles }
   })
-  const streams = Array.from({ length: 26 }, (_, i) => ({
+  const streams = Array.from({ length: detail.particles ? 26 : 0 }, (_, i) => ({
     x: [266, 515, 614, 44, 692][i % 5] + ((i * 7) % 14),
     top: [145, 132, 169, 158, 157][i % 5],
     image: scene.add
@@ -70,14 +80,16 @@ export function landscape(scene: Scene, theme: number, view: Viewport) {
       .setDepth(-13)
       .setScrollFactor(0),
   }))
-  const motes = Array.from({ length: 23 }, (_, i) => {
+  const motes = Array.from({ length: detail.particles ? 23 : 0 }, (_, i) => {
     const color = theme === 6 ? 0xeeffff : theme === 2 || theme === 4 ? 0xffe2e5 : 0xfff992
     return scene.add
       .rectangle(0, 0, i % 3 ? 1 : 2, i % 4 ? 1 : 2, color)
       .setScrollFactor(0)
-      .setDepth(5)
+      .setDepth(detail.particles === 1 ? 5 : -9)
   })
-  const birds = Array.from({ length: 5 }, () => scene.add.graphics().setScrollFactor(0).setDepth(-19))
+  const birds = Array.from({ length: detail.particles ? 5 : 0 }, () =>
+    scene.add.graphics().setScrollFactor(0).setDepth(-19),
+  )
   return (time: number, camera: number) => {
     let front = 0
     for (const { speed, tiles } of strips) {
@@ -88,19 +100,23 @@ export function landscape(scene: Scene, theme: number, view: Viewport) {
     streams.forEach(({ x, top, image }, i) => {
       const v = (i * 0.41 + time * 0.92) % 1
       const u = (front + x * ratio + span) % span
-      image.setPosition(Math.round(u), Math.round((top + v * 46) * ratio)).setAlpha(Math.sin(v * Math.PI) * 0.68)
+      image
+        .setPosition(Math.round(u), Math.round((top + v * 46) * ratio))
+        .setAlpha(Math.sin(v * Math.PI) * 0.68 * detail.particles)
     })
     motes.forEach((m, i) => {
       const y = (height + i * 57 - (theme === 6 ? -3 : 1) * ((time * (5 + (i % 5))) % height)) % height
       const x =
         (((i * 173 - camera * 0.48 + time * (6 + (i % 7)) + Math.sin(i + time) * 5) % width) + width) % width
-      m.setPosition(Math.round(x), Math.round(y)).setAlpha(0.48 + Math.sin(i * 3 + time * 1.5) * 0.41)
+      m.setPosition(Math.round(x), Math.round(y)).setAlpha(
+        (0.48 + Math.sin(i * 3 + time * 1.5) * 0.41) * detail.particles,
+      )
     })
     birds.forEach((bird, i) => {
       const x = ((time * 9 + width * 0.2) % (width + 120)) - 55 + i * 10
       const y = height * 0.25 + Math.sin(time + i) * 2 + Math.abs(i - 2) * 5
       const dy = Math.round(Math.sin(time * 5 + i * 2))
-      bird.clear().fillStyle(0x234677, 0.63)
+      bird.clear().fillStyle(0x234677, 0.63 * detail.ambient)
       bird.fillRect(-3, dy, 2, 1).fillRect(-1, 1, 2, 1).fillRect(1, dy, 2, 1)
       bird.setPosition(Math.round(x), Math.round(y))
     })

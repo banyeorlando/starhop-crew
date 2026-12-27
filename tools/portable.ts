@@ -58,7 +58,11 @@ async function publish(
 await publish('src/main.ts', 'index.html', 'StarhopCrew', 'STARHOP-CREW.html', files)
 const editorFiles = Object.fromEntries(
   Object.entries(files).filter(
-    ([path]) => !path.includes('/bay/') && !path.endsWith('/abyss.mp3') && !path.endsWith('/duet.mp3'),
+    ([path]) =>
+      !path.includes('/fleet/') &&
+      !path.includes('/bay/') &&
+      !path.endsWith('/abyss.mp3') &&
+      !path.endsWith('/duet.mp3'),
   ),
 )
 await publish('src/workshop/main.ts', 'workshop.html', 'StarhopWorkshop', 'STARHOP-WORKSHOP.html', editorFiles)

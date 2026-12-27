@@ -23,6 +23,7 @@ export class Expedition {
   private readonly settings: Settings
   private tandem?: Voyage
   private readonly exit: () => void
+  private readonly desk: (id: string) => void
   private readonly pad = new ControlsPad()
   private readonly relay = new RelayPad()
   private readonly clearance = new HudClearance()
@@ -46,6 +47,7 @@ export class Expedition {
     medals: TrialBook,
     settings: Settings,
     exit: () => void,
+    desk: (id: string) => void,
   ) {
     this.scene = scene
     this.ui = ui
@@ -54,9 +56,22 @@ export class Expedition {
     this.medals = medals
     this.settings = settings
     this.exit = exit
+    this.desk = desk
     ui.parentElement!.classList.add('voyaging')
     this.rebuild()
     this.render()
+  }
+
+  returnToSea(quest = false) {
+    if (quest) {
+      this.voyage.embark()
+      const target = this.voyage.world.harbor?.objective
+      if (target) this.voyage.travel(target)
+      this.sail(this.voyage.world.run.status === 'lost')
+    } else {
+      this.rebuild()
+      this.render()
+    }
   }
 
   private get page() {
@@ -162,7 +177,7 @@ export class Expedition {
     const view = viewport(window.innerWidth, window.innerHeight, w.run.level.width + 8)
     s.scale.resize(view.width, view.height)
     s.cameras.main.setViewport(0, 0, view.width, view.height).setScroll(0, 0).setRoundPixels(true)
-    this.sky = attachBay(s, w, view)
+    this.sky = attachBay(s, w, view, this.settings.scenery)
     const dust = this.medals.equipped
     this.stage = new Stage(
       s,
@@ -188,6 +203,7 @@ export class Expedition {
         this.scene.sound.mute,
         this.pilot,
         this.medals,
+        this.settings.scenery,
       ),
       this.settings,
     )
@@ -245,6 +261,11 @@ export class Expedition {
     if (name === 'chart' && !this.tandem) {
       this.selected = this.active.world.room.id
       return this.open('chart')
+    }
+    if (name === 'pin' && this.page === 'chart') {
+      const w = this.voyage.world
+      if (w.harbor?.pin(w.harbor.save.pin === this.selected ? '' : this.selected)) w.connect(w.harbor)
+      return this.render()
     }
     if (name === 'travel' && this.voyage.travel(this.selected)) return this.sail()
     if (name.startsWith('locate-')) {
@@ -367,6 +388,13 @@ export class Expedition {
       const battle = w.inBattle
       if (this.pilot) this.pilot.advance()
       else this.active.tick(this.pad.sample(), this.relay.sample())
+      const request = w.takeRequest()
+      if (request) {
+        this.clear()
+        this.ready = true
+        this.clearance.clear()
+        return this.desk(request)
+      }
       if (w.run !== r) {
         this.ready = true
         this.rebuild()

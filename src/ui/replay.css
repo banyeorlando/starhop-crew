@@ -109,14 +109,6 @@
     left: max(5rem, env(safe-area-inset-left));
     top: max(51rem, calc(env(safe-area-inset-top) + 42rem));
   }
-  .button.embark-button.primary {
-    width: 142rem;
-    height: 31rem;
-  }
-  .arcade-links .button:not(.square) {
-    width: 96rem;
-    height: 26rem;
-  }
   .reel-options .button:not(.square) {
     width: 64rem;
     height: 25rem;

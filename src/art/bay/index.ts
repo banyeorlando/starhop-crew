@@ -2,12 +2,15 @@ import type { Scene } from 'phaser'
 import { rooms, type BayWorld } from '../../game/bay/index.ts'
 import type { Viewport } from '../../ui/layout.ts'
 import { asset } from '../resources.ts'
+import { portArt } from '../fleet.ts'
 import { objects, surgeFrames } from './frames.ts'
 import { fixtures } from './fixtures.ts'
 import { storm } from './storm.ts'
 import { bayTerrain } from './terrain.ts'
 import { atmosphere } from './weather.ts'
 import { skyTones, trialSky } from './places.ts'
+import { horizonFrame, layers } from './scenery.ts'
+import type { Scenery } from '../../game/devices.ts'
 
 export const bayImages = [
   ...rooms.map((room) => 'coast-' + room.id),
@@ -16,6 +19,7 @@ export const bayImages = [
   'rim-deep',
   'coast-calm',
   'coast-tempest',
+  'shore',
   'rotor',
   'gear',
   'objects',
@@ -25,6 +29,8 @@ export const bayImages = [
 
 const whale = { width: 136, height: 62 }
 const strips = {
+  horizons: horizonFrame,
+  haze: { width: 2, height: horizonFrame.height },
   whale,
   leviathan: whale,
   terrain: { width: 16, height: 16 },
@@ -57,16 +63,19 @@ export function postlude() {
   }
 }
 
-export function attachBay(scene: Scene, world: BayWorld, view: Viewport) {
-  const weather = atmosphere(scene, world, view)
-  bayTerrain(scene, world.room, view)
-  const items = fixtures(scene, world)
+export function attachBay(scene: Scene, world: BayWorld, view: Viewport, mode: Scenery = 'soft') {
+  const style = layers(mode, world.room.id)
+  const weather = atmosphere(scene, world, view, mode)
+  bayTerrain(scene, world.room, view, style)
+  const harbor = portArt(scene, world, mode)
+  const items = fixtures(scene, world, mode)
   const attacks = storm(scene, world)
   const play = postlude()
   // The bay is made of single-screen rooms. World coordinates stay stable on resize.
   const update = (time: number, _scroll: number) => {
     const t = play(time, scene.game.loop.delta / 1000, !!world.whale && !world.inBattle)
     weather(t)
+    harbor?.(t)
     items(t)
     attacks(t)
   }

@@ -16,7 +16,7 @@ test('空白关含可走通的起终点和承托面，所有坐标与物理世�
   assert.equal(r.y, r.level.goal.y)
 })
 
-test('84 个模板均为纯数据深拷贝，编译后保留关卡几何、机关、脚本和敌人编队', () => {
+test('252 个模板均为纯数据深拷贝，编译后保留关卡几何、机关、脚本和敌人编队', () => {
   assert.equal(typeof workshop.template, 'function')
   for (const [i, level] of levels.entries()) {
     const board = workshop.template(i)

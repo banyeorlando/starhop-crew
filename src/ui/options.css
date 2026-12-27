@@ -149,3 +149,29 @@
     font-size: 7.8rem;
   }
 }
+
+.scenery-picker {
+  display: grid;
+  grid-template-columns: 1.5fr repeat(3, 1fr);
+  align-items: center;
+  font-size: 9rem;
+  gap: 3rem;
+}
+.mixers .scenery-picker button {
+  justify-content: center;
+}
+.scenery-picker button[aria-pressed='true'] {
+  color: #192542;
+  background: #89eee1;
+  box-shadow:
+    inset 0 1rem #c7fff2,
+    inset 0 -2rem #46b1bd;
+}
+@media (max-aspect-ratio: 1/1) {
+  .scenery-picker {
+    gap: 1.75rem;
+  }
+  .mixers .scenery-picker button {
+    padding-inline: 2rem;
+  }
+}

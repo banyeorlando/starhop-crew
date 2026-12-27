@@ -3,6 +3,8 @@ import { shipmates, type BayWorld, type BayItem, type BayDoor } from '../../game
 import { itemFrame, treasures, type BayObject } from './frames.ts'
 import { image } from './terrain.ts'
 import { training } from './training.ts'
+import { occlusion } from './scenery.ts'
+import type { Scenery } from '../../game/devices.ts'
 
 export function doorState(world: BayWorld, door: BayDoor) {
   const shut = world.locked(door)
@@ -97,7 +99,7 @@ function relay(scene: Scene, world: BayWorld, target: BayDoor | BayItem): Motion
   }
 }
 
-function doorAt(scene: Scene, world: BayWorld, door: BayDoor): Motion {
+function doorAt(scene: Scene, world: BayWorld, door: BayDoor, mode: Scenery): Motion {
   const { x, y } = door
   const gate = image(scene, 'door', x, y, 1)
   const glow = scene.add.ellipse(x, y - 21, 39, 44, 0x19ffcf, 0.2).setDepth(-1)
@@ -105,7 +107,10 @@ function doorAt(scene: Scene, world: BayWorld, door: BayDoor): Motion {
   if (y < 102) guide.setOrigin(0.5, 42 / 48).setAngle(x > 224 ? -90 : 90)
   return (t) => {
     const { next, shut, behindPlayer } = doorState(world, door)
-    gate.setFrame(shut ? 'shut' : 'door').setTint(behindPlayer ? 0x839bd4 : 0xffffff)
+    gate
+      .setFrame(shut ? 'shut' : 'door')
+      .setTint(behindPlayer ? 0x839bd4 : 0xffffff)
+      .setAlpha(occlusion(world.run, x, y, mode))
     glow.setVisible(!shut && !behindPlayer).setAlpha(0.17 + 0.06 * Math.sin(t * 5))
     const bob = Math.round(2 * Math.sin(t * 5))
     guide.setVisible(next)
@@ -245,9 +250,9 @@ function itemAt(scene: Scene, world: BayWorld, it: BayItem): Motion {
   }
 }
 
-export function fixtures(scene: Scene, world: BayWorld): Motion {
+export function fixtures(scene: Scene, world: BayWorld, mode: Scenery): Motion {
   const motions = [
-    ...world.room.doors.map((d) => doorAt(scene, world, d)),
+    ...world.room.doors.map((d) => doorAt(scene, world, d, mode)),
     ...world.room.items.map((it) => itemAt(scene, world, it)),
   ]
   const target = [...world.room.items, ...world.room.doors].find((it) => it.lock === 'echo')
@@ -258,9 +263,16 @@ export function fixtures(scene: Scene, world: BayWorld): Motion {
   if (world.room.id === 'port') {
     shipmates(world.save).forEach(({ id, x, y }, i) => {
       const npc = image(scene, crew[id], x, y, 1).setScale(0.82)
+      const work = world.harbor?.jobFor(id)
+      const sign = work
+        ? image(scene, world.harbor!.progress(work).done ? 'done' : 'alert', x, y - 34, 4).setScale(0.8)
+        : undefined
       motions.push((t) => {
         const greet = Math.abs(world.run.x - x) < 48
-        npc.setY(y - Math.round(Math.max(0, Math.sin(t * (greet ? 7 : 3) + i)) * (greet ? 7 : 1)))
+        sign?.setY(y - 31 - Math.round(Math.sin(t * 4 + i) * 2))
+        npc
+          .setAlpha(occlusion(world.run, x, y, mode))
+          .setY(y - Math.round(Math.max(0, Math.sin(t * (greet ? 7 : 3) + i)) * (greet ? 7 : 1)))
       })
     })
   }
