@@ -100,6 +100,7 @@ export class CameraTrack {
   private readonly y = new Axis()
   private lastX = NaN
   private lastY = NaN
+  private perchY?: number
   private lead = 1
   private scale = 1
   private wide = 0
@@ -156,14 +157,18 @@ export class CameraTrack {
     let x = level.width <= width ? (level.width - width) / 2 : p.x - width / 2 + this.lead * forward
     const top = -view.offsetY
     const ground = Math.max(top, 224 - feet)
-    const head = clamp(feet * 0.32, 45, 68)
-    let y = top
+    let y: number
     if (tower) {
-      // A high perch should reveal the next ledge before take-off. Once
-      // falling, frame the next reachable floor or look further down.
+      // A normal jump rises about 64 pixels. Hold the take-off platform
+      // until the player climbs higher or drops below it, then track again.
+      if (run.grounded) this.perchY = p.y
+      else if (cut || (this.perchY !== undefined && (p.y < this.perchY - 68 || p.y > this.perchY))) {
+        this.perchY = undefined
+      }
+      const head = clamp(feet * 0.32, 45, 68)
       const perch = Math.min(feet - 7, Math.max(214, feet * 0.69))
-      y = p.y - perch
-      if (!run.grounded) {
+      y = (this.perchY ?? p.y) - perch
+      if (this.perchY === undefined) {
         const rise = Math.min(26, Math.max(0, this.y.value - y))
         const fall = clamp((run.vy + 135) / 180, 0, 1)
         const depth = fall ? Math.min(76, nearbyFloor(run, p) - p.y) : 0
@@ -171,13 +176,13 @@ export class CameraTrack {
       }
       y = Math.min(p.y - head, Math.max(level.goal.y - 92 + top, y))
     } else if (trail) {
-      // Let small hops move inside the frame instead of lifting the whole
-      // landscape. Lower paths remain visible from the high route.
-      y = Math.min(p.y - head, Math.max(top, (208 - feet) / 2))
-      if (run.vy > 0) y += Math.max(0, p.y - feet * 0.47 - y) * Math.min(1, run.vy / 180)
+      // Hold the frame until the player reaches a screen edge. Keep the
+      // low route in sight even when landing on an elevated platform.
+      const floor = Math.max(top, 224 - height)
+      y = cut ? floor : Math.max(this.y.value, floor)
     } else {
       const focus = roomFocus(run)
-      y = Math.min(p.y - head, ground)
+      y = ground
       if (focus) {
         x = clamp(x, focus.x + focus.radius + side - width, focus.x - focus.radius - side)
         y = clamp(y, focus.bottom - feet, focus.top)
@@ -190,7 +195,8 @@ export class CameraTrack {
     const lower = Math.min(p.y, 224) - feet
     const upper = Math.min(ground, p.y - 33)
     this.x.move(clamp(x, p.x - width + border, p.x - border), dt, cut, 28)
-    this.y.move(clamp(y, lower, upper), dt, cut, 32)
+    if (trail) this.y.value = y
+    else this.y.move(clamp(y, lower, upper), dt, cut, 32)
     this.x.value = clamp(this.x.value, p.x - width + border, p.x - border)
     this.y.value = clamp(this.y.value, lower, upper)
     return { x: Math.round(this.x.value), y: Math.round(this.y.value), width, height, zoom }
