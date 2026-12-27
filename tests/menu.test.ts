@@ -72,6 +72,12 @@ test('触屏设备操作说明包含双手操作和二段跳', () => {
   assert.match(help, /右侧/)
 })
 
+test('操作说明保留模式选择，底部不再显示素材链接', () => {
+  const help = ui.screen('help', { index: 0, profile: readSave(null), fullscreen: false })
+  assert.match(help, /data-action="modes"/)
+  assert.doesNotMatch(help, /class="credit"|credits\.txt|美术素材 · Pixel Frog/)
+})
+
 test('主菜单可以切换素材包中的四个角色，重新打开后保留所选角色', () => {
   const profile = readSave('{"hero":"mask"}')
   assert.equal(profile.hero, 'mask')

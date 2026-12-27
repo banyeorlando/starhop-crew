@@ -258,8 +258,7 @@ function help() {
     <p class="key-help"><kbd>Esc</kbd> 暂停　<kbd>R</kbd><span>重新挑战</span></p>
     <p class="key-help"><kbd>Q</kbd> 换人　<kbd>X</kbd> 技能<span><kbd>C</kbd> 回声　<kbd>E</kbd> 互动</span></p>
     <p class="hint">远征可在航行手册查看技能和回声用法。经典关从上方踩怪，站上终点平台靠近奖杯或星门。暂停后可看示范，随时接管练习。</p>
-    </div>${button('modes', '选择模式', 'levels', 'primary')}
-    <a class="credit" href="${asset('credits.txt')}" target="_blank" rel="noopener">美术素材 · Pixel Frog</a>`,
+    </div>${button('modes', '选择模式', 'levels', 'primary')}`,
     'home',
   )
 }
