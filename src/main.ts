@@ -611,7 +611,7 @@ class Adventure extends Phaser.Scene {
           }
         },
       },
-      action === 'phone' ? 'phone' : touching() ? 'mix' : 'keys',
+      action === 'phone' ? 'phone' : touching() ? 'camera' : 'keys',
     )
   }
 

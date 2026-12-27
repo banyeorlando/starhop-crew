@@ -27,7 +27,7 @@ test('旧设备默认采用柔和远景，三档背景能独立保留且不改�
   for (const scenery of ['soft', 'simple', 'full'] as const) {
     const current = readSettings(JSON.stringify({ ...old, scenery }))
     assert.equal(current.scenery, scenery)
-    const html = optionsView(current, 'mix')
+    const html = optionsView(current, 'camera')
     assert.ok(html.includes('关卡背景'))
     assert.equal((html.match(/data-action="scenery-/g) ?? []).length, 3)
     assert.ok(html.includes('data-action="scenery-' + scenery + '" aria-pressed="true"'))
