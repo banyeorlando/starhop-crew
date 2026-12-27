@@ -5,9 +5,9 @@ import { loadImage } from '@napi-rs/canvas'
 import { optionsView } from '../src/ui/options.ts'
 import { readSettings } from '../src/game/devices.ts'
 
-test('手机页可以扫码、查看安装方法和离线状态，切换设备时给出存档迁移提示', () => {
-  const page = optionsView(readSettings(null), 'phone')
-  for (const text of ['扫码', '添加到主屏幕', '安装', '离线', '存档与录像', '横屏', 'scan.png'])
+test('离线页可以扫码、查看安装方法和离线状态，切换设备时给出存档迁移提示', () => {
+  const page = optionsView(readSettings(null), 'offline')
+  for (const text of ['扫码', '添加到主屏幕', '安装', '离线', '存档与录像', 'scan.png'])
     assert.ok(page.includes(text), text)
 })
 

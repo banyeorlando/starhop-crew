@@ -183,10 +183,7 @@
     .fleet-tabs button,
     .climates button,
     .fleet-head button,
-    .mixers button,
-    .phone-grid button,
     .request,
-    .option-actions button,
     .artifact,
     .reel-options .button,
     .extras .square
@@ -200,14 +197,11 @@
   gap: 2.5rem;
 }
 [data-mobile] .trial-toggle button,
-[data-mobile] .fleet-tabs button,
-[data-mobile] .phone-grid button {
+[data-mobile] .fleet-tabs button {
   font-size: max(12px, 8.5rem);
 }
-[data-mobile] .preferences .option-body p,
 [data-mobile] .fleet-panel p,
-[data-mobile] .job-sheet li,
-[data-mobile] .phone-grid .touch-picker {
+[data-mobile] .job-sheet li {
   font-size: max(12px, 8.25rem);
 }
 [data-mobile] .dialog:has(.result) {
@@ -243,8 +237,7 @@
   [data-mobile] .levels-dialog .level-footer {
     min-height: 10rem;
   }
-  [data-mobile] .dialog.fleet-panel,
-  [data-mobile] .preferences:has(.phone-grid) {
+  [data-mobile] .dialog.fleet-panel {
     width: min(94vw, 406rem);
   }
   [data-mobile] .fleet-panel {
@@ -276,14 +269,9 @@
       .trial-toggle button,
       .fleet-tabs button,
       .bay-mini,
-      .phone-grid button,
-      .mixers button,
       .request
     ) {
     min-height: 36px;
-  }
-  [data-mobile] .preferences .option-tabs button {
-    font-size: max(11px, 8.5rem);
   }
 }
 [data-mobile] .extras .square {
@@ -300,9 +288,6 @@
   [data-mobile] .quay {
     max-height: 85rem;
   }
-  [data-mobile] .preferences:not(:has(.phone-grid)) {
-    width: min(94vw, 326rem);
-  }
   [data-mobile] .artifact {
     min-height: 25px;
   }
@@ -311,9 +296,6 @@
   [data-mobile] .levels-dialog .chapter-tabs button,
   [data-mobile] .dialog.fleet-panel :is(.fleet-tabs button, .climates button) {
     min-height: 26px;
-  }
-  [data-mobile] .preferences {
-    padding-block: 7rem;
   }
   [data-mobile] .dialog:has(.result) {
     gap: 3rem;
@@ -348,56 +330,6 @@
 [data-mobile] .dialog > :is(.dialog-close, .pause-phone) .icon {
   width: max(14px, 10rem);
   height: max(14px, 10rem);
-}
-[data-mobile] .preferences:has(.mixers) {
-  width: min(95vw, 399rem);
-}
-[data-mobile] .preferences {
-  gap: 4rem;
-}
-[data-mobile] .dialog.preferences .phone-grid button,
-[data-mobile] .mixers button {
-  white-space: nowrap;
-}
-[data-mobile] .dialog.preferences .phone-grid button {
-  font-size: max(12px, 9rem);
-}
-[data-mobile] .option-body:has(.phone-grid) {
-  gap: 3rem;
-}
-@media (max-height: 460px) and (orientation: landscape) {
-  [data-mobile] .preferences:has(.phone-grid) {
-    width: min(94vw, 430rem);
-  }
-  [data-mobile] .phone-grid {
-    grid-template-columns: 26% minmax(0, 1fr);
-    gap: 8rem;
-  }
-  [data-mobile] .phone-controls {
-    gap: 3rem;
-  }
-  [data-mobile] .preferences .option-body p {
-    line-height: 1.25;
-  }
-  [data-mobile] .preferences .phone-note {
-    padding-top: 3rem;
-  }
-  [data-mobile] .preferences:has(.phone-grid) {
-    padding-block: 7rem;
-  }
-  [data-mobile] .phone-grid button {
-    padding-block: 2rem 3rem;
-  }
-}
-@media (max-aspect-ratio: 7/5) {
-  [data-mobile] .preferences:has(.mixers) {
-    width: min(94vw, 271rem);
-  }
-}
-@media (max-height: 355px) and (orientation: landscape) {
-  [data-mobile] .phone-note {
-    display: none;
-  }
 }
 [data-mobile][data-large-type]:has(.veil) {
   font-size: min(0.44dvh, 0.41vw);
@@ -594,9 +526,6 @@
 }
 
 @media (max-height: 310px) and (orientation: landscape) {
-  [data-mobile] .dialog.preferences {
-    padding-top: 13px;
-  }
   [data-mobile] .fleet-panel .fleet-head {
     min-height: 30px;
   }

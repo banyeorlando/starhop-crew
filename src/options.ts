@@ -14,7 +14,7 @@ import {
   type Action,
   type Settings,
 } from './game/devices.ts'
-import { phoneSections, type PhoneSection, focusNeighbor, optionsView, tabs, type TabName } from './ui/options.ts'
+import { availableTab, focusNeighbor, optionBody, optionsView, type TabName } from './ui/options.ts'
 import { installAction } from './install.ts'
 
 interface Config {
@@ -32,7 +32,7 @@ interface Config {
 export class OptionsMenu {
   private readonly ctx: Config
   private page: TabName = 'keys'
-  private section: PhoneSection = 'controls'
+  private readonly scroll = new Map<string, number>()
   private listening?: Action
   private editor?: PadEditor
   private notice = ''
@@ -40,7 +40,7 @@ export class OptionsMenu {
   private operation = 0
   constructor(ctx: Config, page: TabName = 'keys') {
     this.ctx = ctx
-    this.page = page
+    this.page = availableTab(page, ctx.paused) ? page : 'phone'
     this.render()
   }
 
@@ -52,18 +52,42 @@ export class OptionsMenu {
 
   private render(focus?: string) {
     const { settings, ui } = this.ctx
-    ui.innerHTML = optionsView(
-      settings,
-      this.page,
-      this.listening,
-      this.notice,
-      !!this.pending?.changed,
-      this.ctx.paused,
-      this.section,
-    )
+    const args = [settings, this.page, this.listening, this.notice, !!this.pending?.changed] as const
+    let body = ui.querySelector<HTMLElement>('.option-body')
+    if (!body) {
+      ui.innerHTML = optionsView(...args, this.ctx.paused)
+      body = ui.querySelector<HTMLElement>('.option-body')
+    } else {
+      this.scroll.set(body.dataset.page!, body.scrollTop)
+      for (const button of ui.querySelectorAll('.option-tabs button'))
+        button.setAttribute('aria-pressed', String(button.getAttribute('data-action') === 'option-' + this.page))
+      body.dataset.page = this.page
+      body.innerHTML = optionBody(...args)
+    }
+    if (body) body.scrollTop = this.scroll.get(this.page) ?? 0
     const health = ui.querySelector<HTMLElement>('.frame-health')
     if (health) health.textContent = this.ctx.stats?.() || '进入关卡后记录帧率与卡顿'
-    if (focus) ui.querySelector<HTMLButtonElement>('[data-action="' + focus + '"]')?.focus({ preventScroll: true })
+    if (focus) {
+      const button = ui.querySelector<HTMLButtonElement>('[data-action="' + focus + '"]')
+      const target = button?.closest('.setting-picker')?.querySelector('button') ?? button
+      target?.focus({ preventScroll: true })
+      target?.scrollIntoView({ block: 'nearest' })
+    }
+  }
+
+  private togglePicker(name: string) {
+    const { ui } = this.ctx
+    const button = ui.querySelector<HTMLButtonElement>('[data-action="' + name + '"]')
+    if (!button) return
+    const open = button.getAttribute('aria-expanded') !== 'true'
+    for (const row of ui.querySelectorAll<HTMLButtonElement>('.setting-picker > button')) {
+      const expanded = open && row === button
+      row.setAttribute('aria-expanded', String(expanded))
+      const choices = row.nextElementSibling as HTMLElement
+      choices.hidden = !expanded
+    }
+    button.focus({ preventScroll: true })
+    button.parentElement?.scrollIntoView({ block: 'nearest' })
   }
 
   resize() {
@@ -93,8 +117,11 @@ export class OptionsMenu {
       this.render()
       return
     }
-    if (e.code === 'Escape') this.action('home')
-    else if (e.code.startsWith('Arrow') && !(e.target instanceof HTMLInputElement)) {
+    if (e.code === 'Escape') {
+      const open = this.ctx.ui.querySelector<HTMLButtonElement>('.setting-picker [aria-expanded="true"]')
+      if (open) this.togglePicker(open.dataset.action!)
+      else this.action('home')
+    } else if (e.code.startsWith('Arrow') && !(e.target instanceof HTMLInputElement)) {
       e.preventDefault()
       focusNeighbor(this.ctx.ui, e.code)
     }
@@ -149,14 +176,14 @@ export class OptionsMenu {
     if (name !== 'merge') this.pending = undefined
     if (name.startsWith('option-')) {
       const item = name.slice(7)
-      if (Object.hasOwn(tabs, item) && (!this.ctx.paused || item !== 'backup')) this.page = item as TabName
+      if (!availableTab(item, this.ctx.paused)) return
+      this.page = item
+    } else if (name.startsWith('choose-')) {
+      return this.togglePicker(name)
     } else if (name === 'arrange-pad') {
+      this.scroll.set(this.page, ui.querySelector('.option-body')?.scrollTop ?? 0)
       this.editor = new PadEditor(ui, settings, this.ctx.scheme)
       return
-    } else if (name.startsWith('panel-')) {
-      const section = name.slice(6)
-      if (Object.hasOwn(phoneSections, section) && !(this.ctx.paused && section === 'offline'))
-        this.section = section as PhoneSection
     } else if (name.startsWith('movement-')) {
       const move = name.slice(9)
       if (Object.hasOwn(movements, move)) {

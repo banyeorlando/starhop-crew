@@ -15,7 +15,7 @@ test('默认高刷不设上限，旧设备可以改为 60 或 30 帧并记住实
     const settings = readSettings(JSON.stringify({ fps, showFps: true }))
     assert.equal(settings.showFps, true)
     assert.equal(settings.fps, fps)
-    assert.ok(optionsView(settings, 'mix').includes('data-action="fps-' + fps + '" aria-pressed="true"'))
+    assert.ok(optionsView(settings, 'camera').includes('data-action="fps-' + fps + '" aria-pressed="true"'))
   }
   const { gameFps } = await import('../src/game/timing.ts')
   assert.deepEqual(gameFps, { target: 120, limit: 0, forceSetTimeOut: false, smoothStep: false })
