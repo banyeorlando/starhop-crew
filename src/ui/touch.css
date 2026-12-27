@@ -15,7 +15,7 @@
 [data-touch] #ui:has(.touch) .tip:not(.over-hero) {
   bottom: calc(var(--pad-base) + 0.5 * var(--pad-main));
   top: auto;
-  transform: translate(-50%, 50%);
+  transform: translate(-50%, min(50%, var(--pad-main) * 0.5));
   max-width: calc(100% - 2 * (var(--pad-inset) + 2 * var(--pad-main) + var(--pad-unit) + 3 * var(--pad-gap)));
   font-size: clamp(12px, 8rem, 19px);
   text-wrap: balance;
@@ -24,29 +24,41 @@
   max-width: calc(100% - 2 * (var(--pad-inset) + 2 * var(--pad-main) + 2 * var(--pad-unit) + 4 * var(--pad-gap)));
 }
 [data-touch][data-stacked] #ui:has(.touch) .tip:not(.over-hero) {
-  transform: translateX(-50%);
-  bottom: calc(var(--pad-space) + 9px);
-  max-width: 89vw;
+  max-width: calc(100% - 2 * (var(--pad-inset) + 2 * var(--pad-main) + 2 * var(--pad-gap)));
+}
+@media (orientation: portrait), (max-width: 455px) {
+  [data-touch][data-stacked] #ui:has(.touch) .tip:not(.over-hero) {
+    transform: translateX(-50%);
+    bottom: calc(var(--pad-space) + 9px);
+    max-width: 89vw;
+  }
 }
 [data-touch] .launch {
   font-size: max(11px, 7.5rem);
 }
+[data-touch] {
+  --tool-top: max(6px, 6rem, env(safe-area-inset-top));
+  --tool-right: max(5px, 7rem, var(--safe-right));
+  --tool-gap: max(3rem, 4px);
+  --tool-width: max(36px, 21rem);
+  --tool-height: max(36px, 22rem);
+}
 [data-touch] #ui > .tools {
-  top: max(6px, 6rem, env(safe-area-inset-top));
-  right: max(5px, 7rem, var(--safe-right));
-  gap: max(3rem, 4px);
+  top: var(--tool-top);
+  right: var(--tool-right);
+  gap: var(--tool-gap);
 }
 [data-touch] .tools .square,
 [data-touch] .wardrobe .square {
-  width: max(36px, 21rem);
-  height: max(36px, 22rem);
+  width: var(--tool-width);
+  height: var(--tool-height);
 }
 [data-touch] .tools .square .icon {
   height: max(16px, 11rem);
   width: max(16px, 11rem);
 }
-[data-touch] .time {
-  right: calc(max(7rem, var(--safe-right)) + 3 * (max(36px, 21rem) + max(3rem, 4px)));
+[data-touch] :is(.time, .duo-clock) {
+  right: calc(var(--tool-right) + 3 * (var(--tool-width) + var(--tool-gap)));
 }
 [data-touch] .dialog {
   max-height: calc(100dvh - env(safe-area-inset-top) - var(--safe-bottom) - 10px);
@@ -146,7 +158,17 @@
   [data-touch] .duo-clock {
     display: flex;
     right: max(6px, var(--safe-right));
-    top: max(48px, calc(env(safe-area-inset-top) + max(42px, 32rem)));
+    top: calc(var(--tool-top) + var(--tool-height) + var(--tool-gap));
+  }
+}
+
+@media (max-width: 359px) {
+  [data-touch] #ui:has(.hud) > .tools {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+  }
+  [data-touch] #ui:has(.tools button:nth-child(3)) :is(.crown-time, .duo-clock) {
+    top: calc(var(--tool-top) + 2 * (var(--tool-height) + var(--tool-gap)));
   }
 }
 
