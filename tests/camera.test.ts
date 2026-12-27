@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
+import { zoomLevels } from '../src/game/devices.ts'
 import { levels, routes } from '../src/game/levels.ts'
 import { PLAYER_HALF, Run } from '../src/game/run.ts'
 import { playRoute } from '../src/game/replay.ts'
@@ -83,6 +84,36 @@ test('手机全景保留整幅高度并跟随回头，桌面默认沿用原视�
     const shot = new CameraTrack().update(view, r, 1)
     assert.equal(shot.height, view.height)
     assert.equal(r.x - shot.x > shot.width / 2, !!controls)
+  }
+})
+
+test('手机原地起跳到落地保持画面高度，横越自动镜头二段跳也不晃动', () => {
+  const first = levels.find((l) => l.mode === 'trail')!
+  const arena = levels.find((l) => l.mode === 'arena')!
+  for (const [w, h, side, bottom] of [
+    [844, 390, 47, 21],
+    [390, 844, 0, 34],
+  ]) {
+    const pad = geometry(w, h, side, bottom, 0, false)
+    for (const zoom of zoomLevels) {
+      for (const [level, double] of [[first, false], [first, true], [tower, false], [arena, false]] as const) {
+        if (double && zoom !== 'auto' && zoom !== 100) continue
+        const view = zoomView(w, h, level, pad.space, zoom, pad.side)
+        const r = new Run(level)
+        const eye = new CameraTrack()
+        const start = eye.update(view, r, 0)
+        let apex = r.y
+        for (let step = 0; step < 180; step++) {
+          r.tick({ axis: 0, pressed: step === 0 || (double && step === 42), held: true })
+          apex = Math.min(apex, r.y)
+          const frame = eye.update(view, r, 1 / 120)
+          assert.ok(frame.y === start.y, `${level.name} ${w}×${h} ${zoom} 第 ${step} 步`)
+          assert.equal(frame.zoom, start.zoom)
+        }
+        assert.ok(level.start.y - apex > (double ? 115 : 60))
+        assert.ok(r.grounded)
+      }
+    }
   }
 })
 
