@@ -1,0 +1,78 @@
+.pad-editor {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  background:
+    linear-gradient(#baddff18 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, #baddff18 1px, transparent 1px) 0 0 / 24px 24px,
+    #0b163d94;
+}
+.pad-editor header {
+  position: absolute;
+  top: max(5px, var(--safe-top));
+  left: max(6px, var(--safe-left));
+  right: max(6px, var(--safe-right));
+  background: #192849f5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 12px;
+  clip-path: var(--small-cut);
+  z-index: 2;
+}
+.pad-editor h2 {
+  color: var(--honey);
+  font-weight: normal;
+  font-size: clamp(14px, 2.6vw, 24px);
+  margin-right: auto;
+}
+.pad-editor header button {
+  font-size: clamp(13px, 1.8vw, 19px);
+  min-width: 34px;
+  height: clamp(34px, 9dvh, 42px);
+}
+.pad-editor header button:not(.dialog-close) {
+  padding: 0 9px 2px;
+  background: #3f598f;
+  box-shadow:
+    inset 0 -3px #182749,
+    inset 0 2px #7b95ba;
+  clip-path: var(--small-cut);
+}
+.pad-editor header [data-action='pad-save']:not(.dialog-close) {
+  color: #222044;
+  background: var(--honey);
+  box-shadow:
+    inset 0 -3px #c86021,
+    inset 0 2px #ffffad;
+}
+.pad-editor p {
+  position: absolute;
+  top: calc(max(5px, var(--safe-top)) + clamp(34px, 9dvh, 42px) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(12px, 1.7vw, 16px);
+  white-space: nowrap;
+  color: #e5f6ff;
+  text-shadow: 0 2px var(--ink);
+  pointer-events: none;
+}
+.edit-pad button {
+  cursor: grab;
+  z-index: 1;
+}
+.edit-pad button.moving {
+  cursor: grabbing;
+  filter: brightness(1.25);
+  border-color: #fff;
+  z-index: 3;
+}
+@media (max-width: 380px) {
+  .pad-editor header {
+    padding-inline: 5px;
+    gap: 4px;
+  }
+  .pad-editor header button:not(.dialog-close) {
+    padding-inline: 6px;
+  }
+}

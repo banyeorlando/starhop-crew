@@ -280,3 +280,94 @@
     gap: 8rem;
   }
 }
+
+.preferences .option-tabs.in-game {
+  grid-template-columns: 0.75fr 1fr 1.25fr;
+}
+.phone-switches .arrange {
+  background: #29696f;
+  color: #aefff0;
+  box-shadow:
+    inset 0 1rem #52b7b8,
+    inset 0 -2rem #143f5c;
+}
+.phone-switches .arrange .icon {
+  width: 9rem;
+  height: 9rem;
+}
+.preferences:has(.mixers) {
+  width: min(95vw, 399rem);
+}
+.mixers {
+  grid-template-columns: 1.13fr 1fr;
+  align-items: center;
+  padding: 9rem;
+  gap: 6rem 10rem;
+}
+.mixers > :not(.performance-settings) {
+  grid-column: 1;
+}
+.mixers input {
+  width: 20%;
+}
+.performance-settings {
+  display: grid;
+  align-content: center;
+  gap: 6rem;
+  grid-column: 2;
+  grid-row: 1/5;
+  padding-left: 9rem;
+  border-left: 1rem solid #405782;
+}
+.performance-settings .touch-picker {
+  grid-template-columns: 0.9fr repeat(3, 1fr);
+  gap: 2rem;
+}
+.performance-settings .touch-picker button {
+  white-space: nowrap;
+  padding-inline: 2rem;
+  justify-content: center;
+}
+.performance-settings p {
+  color: #bdcef2;
+}
+.fps-toggle[aria-pressed='true'] span::after,
+[data-show-fps] .stage-name::after,
+[data-show-fps] #game:has(.home)::after {
+  content: var(--frame-rate, '… FPS');
+  font-size: clamp(11px, 7.5rem, 18px);
+  white-space: nowrap;
+  color: #95ffdd;
+}
+.fps-toggle[aria-pressed='true'] span::after {
+  margin-left: 4rem;
+}
+[data-show-fps] .stage-name::after {
+  display: block;
+  margin-top: 1rem;
+}
+[data-show-fps] #game:has(.home)::after {
+  position: absolute;
+  pointer-events: none;
+  top: max(4px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  text-shadow: 0 1px var(--ink);
+}
+@media (max-aspect-ratio: 7/5) {
+  .preferences:has(.mixers) {
+    width: min(94vw, 271rem);
+  }
+  .mixers {
+    grid-template-columns: 1fr;
+    padding: 9rem;
+  }
+  .performance-settings {
+    grid-column: 1;
+    grid-row: auto;
+    padding-left: 0;
+    border: 0;
+    border-top: 1rem solid #405782;
+    padding-top: 6rem;
+  }
+}

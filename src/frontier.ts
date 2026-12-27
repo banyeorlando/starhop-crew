@@ -4,7 +4,7 @@ import { type Button, bindings, ControlsPad } from './game/controls.ts'
 import type { Hero } from './game/heroes.ts'
 import type { Fleet } from './game/fleet.ts'
 import { type Settings, withKeys } from './game/devices.ts'
-import { STEP } from './game/run.ts'
+import { FixedClock } from './game/timing.ts'
 import { clock } from './game/profile.ts'
 import { Hub, type Entry, type Destination } from './hub.ts'
 import { focusNeighbor } from './ui/options.ts'
@@ -32,7 +32,7 @@ export class Frontier {
   private readonly pad = new ControlsPad()
   private readonly clearance = new HudClearance()
   private ready = true
-  private partial = 0
+  private readonly simulation = new FixedClock()
   private delay = 0
   private stage?: Stage
   private sky?: ReturnType<typeof landscape>
@@ -46,7 +46,7 @@ export class Frontier {
     this.render()
   }
   private clear() {
-    this.partial = 0
+    this.simulation.clear()
     this.pad.clear()
   }
   private updateClock() {
@@ -280,9 +280,9 @@ export class Frontier {
     if (m.guide) {
       const g = m.guide
       if (g.paused) return
-      this.partial += dt * g.speed
-      while (this.partial >= STEP && !g.done) {
-        this.partial -= STEP
+      const steps = this.simulation.advance(dt * g.speed)
+      for (let i = 0; i < steps && !g.done; i++) {
+        this.simulation.capture(g.run)
         m.tick(this.pad.sample())
       }
       for (const event of g.run.events) {
@@ -290,7 +290,7 @@ export class Frontier {
         this.display.audio.cue(event.type)
       }
       g.run.events.length = 0
-      this.sky!(g.run.elapsed, this.stage!.update(g.run, dt * g.speed))
+      this.sky!(g.run.elapsed, this.stage!.update(g.run, dt * g.speed, this.simulation.position(g.run)))
       this.hud()
       if (g.done) this.updateClock()
       return
@@ -301,9 +301,9 @@ export class Frontier {
     }
     const fight = m.fight!
     const r = fight.run
-    if (!this.ready) this.partial += dt
-    while (this.partial >= STEP && !fight.done) {
-      this.partial -= STEP
+    const steps = this.ready ? 0 : this.simulation.advance(dt)
+    for (let i = 0; i < steps && !fight.done; i++) {
+      this.simulation.capture(r)
       m.tick(this.pad.sample())
     }
     for (const e of r.events) {
@@ -311,7 +311,7 @@ export class Frontier {
       this.stage!.effect(e)
     }
     r.events.length = 0
-    this.sky!(r.elapsed, this.stage!.update(r, dt))
+    this.sky!(r.elapsed, this.stage!.update(r, dt, this.simulation.position(r)))
     this.guard!()
     this.hud()
     if (fight.done) {

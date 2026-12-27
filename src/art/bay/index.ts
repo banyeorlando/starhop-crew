@@ -1,6 +1,6 @@
 import type { Scene } from 'phaser'
 import { rooms, type BayWorld } from '../../game/bay/index.ts'
-import type { Viewport } from '../../ui/layout.ts'
+import { sceneryBounds, type Viewport } from '../../ui/layout.ts'
 import { asset } from '../resources.ts'
 import { portArt } from '../fleet.ts'
 import { objects, surgeFrames } from './frames.ts'
@@ -64,6 +64,7 @@ export function postlude() {
 }
 
 export function attachBay(scene: Scene, world: BayWorld, view: Viewport, mode: Scenery = 'soft') {
+  view = sceneryBounds(view, world.room.level.width)
   const style = layers(mode, world.room.id)
   const weather = atmosphere(scene, world, view, mode)
   bayTerrain(scene, world.room, view, style)

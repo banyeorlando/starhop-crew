@@ -1,3 +1,5 @@
+import type { Level, Point } from '../game/schema.ts'
+
 export function viewport(w: number, h: number, minWidth = 256, controls = 0) {
   // Keep the floor at y=224 and its lip above the buttons. Reuse the space
   // below the floor before zooming out, especially on tall phone screens.
@@ -11,7 +13,56 @@ export function viewport(w: number, h: number, minWidth = 256, controls = 0) {
   const offsetY = Math.max(0, Math.round(Math.min((height - 270) * 0.6, height - 232 - controls * scale)))
   return { width, height, offsetY }
 }
-export type Viewport = ReturnType<typeof viewport>
+export type Viewport = ReturnType<typeof viewport> & { tracking?: { feet: number; side: number } }
+
+export function zoomView(
+  w: number,
+  h: number,
+  minWidth: number,
+  controls: number,
+  zoom: number,
+  side = 0,
+): Viewport {
+  const full = viewport(w, h, minWidth, controls)
+  if (zoom === 100) return full
+  const width = Math.round((full.width * 100) / zoom)
+  const height = Math.round((full.height * 100) / zoom)
+  const feet = Math.floor(height * (1 - controls / Math.max(1, h))) - 10
+  const offsetY = Math.max(0, Math.min(Math.round((height - 270) * 0.6), feet - 224))
+  return { width, height, offsetY, tracking: { feet, side: Math.ceil((side * width) / Math.max(1, w)) + 4 } }
+}
+
+// The camera may show only part of the course. Paint the complete room and
+// enough sea/ground below it to cover the furthest point of the camera pan.
+export function sceneryBounds(view: Viewport, roomWidth: number): Viewport {
+  const { tracking, width, height, offsetY } = view
+  if (!tracking) return view
+  return {
+    width: Math.max(width, roomWidth + 2 * tracking.side),
+    height: Math.max(270 + offsetY, height + Math.max(0, 224 - tracking.feet) + offsetY),
+    offsetY,
+  }
+}
+
+export function frameCamera(view: Viewport, level: Pick<Level, 'width' | 'mode' | 'goal'>, p: Point) {
+  const { width, tracking, offsetY } = view
+  const trail = level.mode === 'trail'
+  const tower = level.mode === 'tower'
+  if (!tracking) {
+    const x = trail ? Math.max(0, Math.min(level.width - width, p.x - width * 0.34)) : (level.width - width) / 2
+    const rise = tower ? towerOffset(view, p.y, level.goal.y) : trail ? cameraOffset(view, p.y) : offsetY
+    return { x, y: -rise }
+  }
+  const { side, feet } = tracking
+  const x =
+    level.width + 2 * side <= width
+      ? (level.width - width) / 2
+      : Math.max(-side, Math.min(level.width - width + side, p.x - width * (trail ? 0.36 : 0.5)))
+  const ground = Math.max(-offsetY, 224 - feet)
+  const aim = p.y - Math.max(48, feet * (tower ? 0.64 : 0.55))
+  const y = Math.min(ground, trail || tower ? aim : Math.max(-offsetY, aim))
+  return { x, y }
+}
 
 export function cameraOffset(view: Viewport, feet: number) {
   return Math.max(view.offsetY, 74 - feet)
@@ -65,7 +116,7 @@ export class HudClearance {
     this.height = height
     this.observer.observe(host)
     for (const node of host.querySelectorAll<HTMLElement>(
-      '.time,.hud,.stage-name,.tip,.tools,.watch,.duo-clock,.trial-chip',
+      '.time,.hud,.stage-name,.tip,.tools,.watch,.duo-clock,.trial-chip,[data-custom] .touch button',
     )) {
       this.panels.set(node, { left: 0, top: 0, right: 0, bottom: 0 })
       this.observer.observe(node)

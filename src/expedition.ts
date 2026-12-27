@@ -6,7 +6,7 @@ import { bindings, type Button, ControlsPad } from './game/controls.ts'
 import { relayBindings, type RelayKey, RelayPad } from './game/crew.ts'
 import { isHero } from './game/heroes.ts'
 import { Pilot } from './game/pilot.ts'
-import { STEP } from './game/run.ts'
+import { FixedClock } from './game/timing.ts'
 import { Voyage } from './game/voyage.ts'
 import { findTrial, type TrialBook } from './game/duo.ts'
 import { playfield, touching, touchManual } from './ui/touch.ts'
@@ -36,7 +36,7 @@ export class Expedition {
   private selected = 'port'
   private ready = true
   private priorReady = true
-  private partial = 0
+  private readonly simulation = new FixedClock()
   private finishDelay = 0
   private pilotEnding = 0
 
@@ -118,7 +118,7 @@ export class Expedition {
   private clear() {
     this.pad.clear()
     this.relay.clear()
-    this.partial = 0
+    this.simulation.clear()
   }
 
   private close() {
@@ -382,9 +382,9 @@ export class Expedition {
     const { world: w, crew } = this.active
     const speed = this.pilot?.speed ?? 1
     const r = w.run
-    if (!this.finishDelay && (!this.ready || this.pilot)) this.partial += dt * speed
-    while (this.partial >= STEP) {
-      this.partial -= STEP
+    const steps = this.finishDelay || (this.ready && !this.pilot) ? 0 : this.simulation.advance(dt * speed)
+    for (let i = 0; i < steps; i++) {
+      this.simulation.capture(r)
       const battle = w.inBattle
       if (this.pilot) this.pilot.advance()
       else this.active.tick(this.pad.sample(), this.relay.sample())
@@ -435,12 +435,12 @@ export class Expedition {
       )
     }
     crew.effects.length = 0
-    this.sky(r.elapsed, this.stage.update(r, dt * speed))
+    this.sky(r.elapsed, this.stage.update(r, dt * speed, this.simulation.position(r)))
     this.hud?.update(this.active, this.ready && !this.pilot, this.pilot)
     const cam = this.scene.cameras.main
     this.clearance.update(r.x - cam.scrollX, r.y - cam.scrollY)
     if (this.pilot?.done) {
-      this.partial = 0
+      this.simulation.clear()
       this.pilotEnding += dt
       if (this.pilotEnding < 1.35) return
       this.pilotEnding = 0

@@ -428,16 +428,17 @@ h1 i:nth-of-type(4) {
     inset 0 3rem #415883,
     inset 0 -4rem #182344;
 }
-.dialog > .square {
+.dialog > .dialog-close {
   position: absolute;
-  top: 6rem;
-  right: 6rem;
-  width: 18rem;
-  height: 19rem;
+  z-index: 3;
+  top: 5rem;
+  right: 5rem;
+  width: 19rem;
+  height: 20rem;
 }
-.dialog > .square .icon {
-  width: 9rem;
-  height: 9rem;
+.dialog > .dialog-close .icon {
+  width: 10rem;
+  height: 10rem;
 }
 .dialog h2 {
   color: var(--honey);
@@ -998,10 +999,6 @@ h1 img {
   width: min(94vw, 322rem);
   padding: 10rem 12rem 9rem;
   gap: 5rem;
-}
-.levels-dialog > .square {
-  right: auto;
-  left: 8rem;
 }
 .levelbar {
   width: 100%;

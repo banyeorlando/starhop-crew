@@ -1,4 +1,4 @@
-import { touchControls } from './touch.ts'
+import { overviewButton, touchControls } from './touch.ts'
 import { asset, portable } from '../art/resources.ts'
 import { heroes } from '../game/heroes.ts'
 import {
@@ -18,7 +18,9 @@ import {
 } from '../game/levels.ts'
 import type { Run } from '../game/run.ts'
 import { type Profile, clock, earned, resume, totals, TRAIL_STARS } from '../game/profile.ts'
-import { icon, type Icon } from './icons.ts'
+import { icon } from './icons.ts'
+import { button, modal, square, pauseSettings } from './dialog.ts'
+export { button, square } from './dialog.ts'
 
 export type Screen =
   | 'sync'
@@ -47,20 +49,10 @@ export interface Model {
   review?: { label: string; paused: boolean; speed: number; frame: number; length: number }
 }
 
-export const button = (action: string, label: string, symbol: Icon, style = '') =>
-  `<button class="button ${style}" data-action="${action}">${icon(symbol)}<span>${label}</span></button>`
-export const square = (action: string, label: string, symbol: Icon) =>
-  `<button class="button square" data-action="${action}" aria-label="${label}" title="${label}">${icon(symbol)}</button>`
-
 function stars(value: number) {
   return `<div class="stars" aria-label="${value} 颗星">${[1, 2, 3]
     .map((n) => `<span class="${value >= n ? 'won' : ''}">${icon('star')}</span>`)
     .join('')}</div>`
-}
-
-function modal(title: string, content: string, back = '', style = '') {
-  return `<div class="veil"><section class="dialog ${style}" role="dialog" aria-label="${title}">
-    ${back ? square(back, '返回', back === 'modes' ? 'back' : 'close') : ''}<h2>${title}</h2>${content}</section></div>`
 }
 
 export function tools(muted: boolean, fullscreen: boolean, playing: boolean, home = false) {
@@ -298,7 +290,7 @@ function hud(run: Run, index: number, demo = false, model?: Model) {
       <div class="lives" id="hearts">${heartRow(run.hearts, run.maxHearts)}</div>
       <div class="count"><i style="background-image:url('${asset('art/fruit/' + run.level.fruit + '.png')}')"></i>
       <span id="fruit-count">${run.collected.size}</span><small> / ${run.level.fruitSpots.length}</small></div>
-    </div><div class="stage-name"><b>${title}</b>${run.level.name}<span id="mission">${mission(run)[0]}</span><div class="track"><i></i></div></div>
+    </div><div class="stage-name">${overviewButton()}<b>${title}</b>${run.level.name}<span id="mission">${mission(run)[0]}</span><div class="track"><i></i></div></div>
     <span class="time ${run.limit ? 'crown-time' : ''}">${run.limit ? icon('crown') + '<small>星冠</small>' : icon('clock')}<span id="time">${clock(run.limit || run.elapsed)}</span></span>
     ${
       demo
@@ -378,7 +370,8 @@ function results(won: boolean, model: Model) {
     ${won ? '' : button('demo', '通关示范', 'play', 'secondary')}
     ${reviewButtons(model, won ? 'finished' : 'lost')}
     <div class="extras">${square('home', '返回首页', 'home')}${won ? square('retry', '重新挑战', 'restart') : ''}
-      ${!last || !won ? square('levels', '本模式选关', 'levels') : square('modes', '选择模式', 'back')}</div>`,
+      ${!last || !won ? square('levels', '本模式选关', 'levels') : square('modes', '选择模式', 'levels')}</div>`,
+    'levels',
   )
 }
 
@@ -414,13 +407,14 @@ export function screen(name: Screen, model: Model) {
        <p>${tag(index)} · 不计成绩</p>
        ${button('retry', '再练一次', 'restart', 'primary')}
        ${button('return-tape', '返回录像', 'replay')}${button('back', '退出练习', 'back')}`,
+        'return-tape',
       )
     case 'pause':
       if (model.exercise)
         return modal(
           '练习暂停',
           `
-       <p>${tag(index)} · 不计成绩</p>
+       ${pauseSettings()}<p>${tag(index)} · 不计成绩</p>
        ${button('resume', '继续练习', 'play', 'primary')}
        ${button('retry', '再练一次', 'restart')}${button('return-tape', '返回录像', 'replay')}${button('back', '退出练习', 'back')}`,
           'resume',
@@ -428,7 +422,7 @@ export function screen(name: Screen, model: Model) {
       return modal(
         '已暂停',
         `
-      <p>${tag(index)}　${clock(run!.elapsed)}</p>
+      ${pauseSettings()}<p>${tag(index)}　${clock(run!.elapsed)}</p>
       <p class="mission-note">${levels[index].tip}</p>
       ${button('resume', '继续游戏', 'play', 'primary')}
       ${button('retry', '重新挑战', 'restart', 'secondary')}
