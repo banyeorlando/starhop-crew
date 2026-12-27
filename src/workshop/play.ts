@@ -20,6 +20,7 @@ let host: HTMLElement
 let ui: HTMLElement
 const pad = new ControlsPad()
 const performanceDisplay = new PerformanceDisplay()
+let prefs = readSettings(null)
 let engine: Phaser.Game | undefined
 let scene: Preview | undefined
 let session: Session | undefined
@@ -65,11 +66,7 @@ class Preview extends Phaser.Scene {
     const s = this.current!
     this.lastSize = host.clientWidth + '/' + host.clientHeight
     const { level } = s.run
-    const view = playfield(
-      level.mode === 'trail' ? 256 : level.width + 8,
-      Math.max(240, host.clientWidth),
-      Math.max(128, host.clientHeight),
-    )
+    const view = playfield(level, Math.max(240, host.clientWidth), Math.max(128, host.clientHeight))
     this.tweens.killAll()
     for (const child of [...this.children.list]) child.destroy()
     this.scale.resize(view.width, view.height)
@@ -163,6 +160,8 @@ class Preview extends Phaser.Scene {
   update(time: number, delta: number) {
     const s = this.current
     performanceDisplay.frame(time, !s || this.held || s.paused || document.hidden)
+    if (this.registry.get('powerSave') !== performanceDisplay.reduced)
+      this.registry.set('powerSave', performanceDisplay.reduced)
     if (!s || this.held || s.paused || !this.stage || !this.sky) return
     if (host.clientWidth + '/' + host.clientHeight !== this.lastSize) this.layout()
     const dt = frameSeconds(delta) * s.speed
@@ -248,7 +247,7 @@ function resizeControls() {
   } catch {
     // Playtesting also works without local storage.
   }
-  const prefs = readSettings(settings)
+  prefs = readSettings(settings)
   sizeTouch(prefs)
   if (engine) performanceDisplay.apply(engine.loop, prefs)
 }
@@ -263,11 +262,16 @@ function bindPreview() {
     const btn = (e.target as Element).closest('button')
     if (btn?.dataset.act) action(btn.dataset.act)
   })
-  const fingers = bindTouch(ui, undefined, (key, down) => {
-    const id = 'touch-' + key
-    if (!down) pad.release(id)
-    else if (session && !session.paused && !session.done) pad.press(id, key as Button)
-  })
+  const fingers = bindTouch(
+    ui,
+    undefined,
+    (key, down) => {
+      const id = 'touch-' + key
+      if (!down) pad.release(id)
+      else if (session && !session.paused && !session.done) pad.press(id, key as Button)
+    },
+    () => prefs,
+  )
   window.addEventListener('resize', resizeControls)
   matchMedia('(orientation: landscape)').addEventListener('change', () => {
     if (touching()) suspend()

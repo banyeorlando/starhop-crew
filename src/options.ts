@@ -1,14 +1,29 @@
 import { PadEditor } from './ui/pad-editor.ts'
 import { exportArchive, MAX_ARCHIVE_BYTES, planArchive, type ArchivePlan } from './game/archive.ts'
-import { actions, defaults, isScenery, saveSettings, remap, type Action, type Settings } from './game/devices.ts'
-import { focusNeighbor, optionsView, tabs, type TabName } from './ui/options.ts'
+import {
+  phoneSwitches,
+  zoomLevels,
+  frameRates,
+  movements,
+  type PhoneSwitch,
+  actions,
+  defaults,
+  isScenery,
+  saveSettings,
+  remap,
+  type Action,
+  type Settings,
+} from './game/devices.ts'
+import { phoneSections, type PhoneSection, focusNeighbor, optionsView, tabs, type TabName } from './ui/options.ts'
 import { installAction } from './install.ts'
 
 interface Config {
   ui: HTMLElement
   settings: Settings
   paused?: boolean
+  scheme?: 'classic' | 'voyage' | 'trial' | 'fight'
   store?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+  stats?: () => string
   apply: () => void
   restored: () => void
   exit: () => void
@@ -17,6 +32,7 @@ interface Config {
 export class OptionsMenu {
   private readonly ctx: Config
   private page: TabName = 'keys'
+  private section: PhoneSection = 'controls'
   private listening?: Action
   private editor?: PadEditor
   private notice = ''
@@ -43,8 +59,11 @@ export class OptionsMenu {
       this.notice,
       !!this.pending?.changed,
       this.ctx.paused,
+      this.section,
     )
-    if (focus) ui.querySelector<HTMLButtonElement>('[data-action="' + focus + '"]')?.focus()
+    const health = ui.querySelector<HTMLElement>('.frame-health')
+    if (health) health.textContent = this.ctx.stats?.() || '进入关卡后记录帧率与卡顿'
+    if (focus) ui.querySelector<HTMLButtonElement>('[data-action="' + focus + '"]')?.focus({ preventScroll: true })
   }
 
   resize() {
@@ -119,6 +138,7 @@ export class OptionsMenu {
         this.notice = settings.touch === 'off' ? '布局已保存，触屏按键当前隐藏' : '按键布局已保存'
         this.save()
       } else if (name !== 'pad-cancel' && name !== 'home') return
+      this.editor.destroy()
       this.editor = undefined
       this.render('arrange-pad')
       return
@@ -131,14 +151,38 @@ export class OptionsMenu {
       const item = name.slice(7)
       if (Object.hasOwn(tabs, item) && (!this.ctx.paused || item !== 'backup')) this.page = item as TabName
     } else if (name === 'arrange-pad') {
-      this.editor = new PadEditor(ui, settings)
+      this.editor = new PadEditor(ui, settings, this.ctx.scheme)
       return
-    } else if (name === 'zoom-100' || name === 'zoom-125' || name === 'zoom-150') {
-      settings.zoom = name === 'zoom-150' ? 150 : name === 'zoom-125' ? 125 : 100
+    } else if (name.startsWith('panel-')) {
+      const section = name.slice(6)
+      if (Object.hasOwn(phoneSections, section) && !(this.ctx.paused && section === 'offline'))
+        this.section = section as PhoneSection
+    } else if (name.startsWith('movement-')) {
+      const move = name.slice(9)
+      if (Object.hasOwn(movements, move)) {
+        settings.movement = move as keyof typeof movements
+        this.save()
+      }
+    } else if (Object.hasOwn(phoneSwitches, name)) {
+      const key = name as PhoneSwitch
+      settings[key] = !settings[key]
+      if (key === 'haptics' && settings.haptics && !navigator.vibrate)
+        this.notice = '当前浏览器不支持按键振动，偏好已保留'
+      if (key === 'awake' && settings.awake && !navigator.wakeLock)
+        this.notice = '当前浏览器不支持常亮，偏好已保留'
       this.save()
-    } else if (name === 'fps-0' || name === 'fps-30' || name === 'fps-60') {
-      settings.fps = name === 'fps-60' ? 60 : name === 'fps-30' ? 30 : 0
-      this.save()
+    } else if (name.startsWith('zoom-')) {
+      const zoom = zoomLevels.find((x) => 'zoom-' + x === name)
+      if (zoom !== undefined) {
+        settings.zoom = zoom
+        this.save()
+      }
+    } else if (name.startsWith('fps-')) {
+      const fps = frameRates.find((x) => 'fps-' + x === name)
+      if (fps !== undefined) {
+        settings.fps = fps
+        this.save()
+      }
     } else if (name === 'large' || name === 'southpaw' || name === 'showFps' || name === 'largeType') {
       settings[name] = !settings[name]
       this.save()

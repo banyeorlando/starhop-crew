@@ -1,7 +1,8 @@
 import type { Point } from '../game/schema.ts'
 import type { GameObjects, Scene } from 'phaser'
 import { firePhase, sawX, type Run, type RunEvent } from '../game/run.ts'
-import { frameCamera, sceneryBounds, type Viewport } from '../ui/layout.ts'
+import { sceneryBounds, type Viewport } from '../ui/layout.ts'
+import { CameraTrack } from '../ui/camera.ts'
 import type { Hero } from '../game/heroes.ts'
 import { shadow, type Crew, type Flair, type Shadow } from '../game/crew.ts'
 import { Avatar, Projection, RelayArt, paintWisp } from './relay.ts'
@@ -29,8 +30,7 @@ export class Stage {
   private readonly trailId?: string
   private lastStep = 0
   private lastWisp = 0
-  private scroll = 0
-  private rise = 0
+  private camera?: CameraTrack
 
   constructor(
     scene: Scene,
@@ -181,21 +181,14 @@ export class Stage {
   }
 
   update(run: Run, dt: number, position: Point = run) {
-    const { width } = this.view
-    const target = frameCamera(this.view, run.level, position)
-    if (Math.abs(this.scroll - target.x) > width * 0.45) this.scroll = target.x
-    else this.scroll += (target.x - this.scroll) * (1 - Math.exp(-dt * 10))
-    const rise = -target.y
-    if (Math.abs(rise - this.rise) > this.view.height * 0.45) this.rise = rise
-    this.rise += (rise - this.rise) * (1 - Math.exp(-dt * (rise > this.rise ? 20 : 9)))
-    const track = this.view.tracking
-    if (track) {
-      // A fall or a sudden teleport can outrun the camera easing.
-      const border = Math.min(width * 0.3, track.side + 12)
-      this.scroll = Math.max(position.x - width + border, Math.min(position.x - border, this.scroll))
-      this.rise = Math.min(track.feet - Math.min(position.y, 224), Math.max(33 - position.y, this.rise))
-    }
-    this.scene.cameras.main.setScroll(Math.round(this.scroll), -Math.round(this.rise))
+    const camera = this.scene.cameras.main
+    const focus = (this.camera ??= new CameraTrack()).update(this.view, run, dt, position)
+    if ((camera.zoom ?? 1) !== focus.zoom) camera.setZoom(focus.zoom)
+    // Phaser zooms around the centre of its viewport.
+    camera.setScroll(
+      focus.x - (this.view.width - focus.width) / 2,
+      focus.y - (this.view.height - focus.height) / 2,
+    )
     for (const motion of this.motions) motion(run.elapsed)
     this.fruit.forEach((sprite, i) => {
       if (run.collected.has(i)) sprite.setVisible(false)
@@ -215,7 +208,7 @@ export class Stage {
       this.dust &&
       run.status === 'playing' &&
       (Math.abs(run.vx) > 38 || Math.abs(run.vy) > 125) &&
-      run.elapsed - this.lastWisp > 0.055
+      run.elapsed - this.lastWisp > (this.scene.registry?.get('powerSave') ? 0.12 : 0.055)
     ) {
       this.lastWisp = run.elapsed
       const x = run.x - run.direction * 8,
@@ -236,7 +229,7 @@ export class Stage {
       this.lastStep = run.elapsed
       this.burst(run.x - run.direction * 8, run.y - 2, 0xffedc2, 2, 6)
     }
-    return Math.round(this.scroll)
+    return focus.x
   }
 
   project(shade: Shadow | undefined, time: number) {
@@ -267,9 +260,10 @@ export class Stage {
         this.burst(x, y - 12, 0xf3ffff, 6, 12)
         break
       }
-      case 'finish':
+      case 'finish': {
         this.cup?.play('finish')
-        for (let i = 0; i < 40; i++) {
+        const pieces = this.scene.registry?.get('powerSave') ? 18 : 40
+        for (let i = 0; i < pieces; i++) {
           const part = this.scene.add.image(x, y - 34, 'confetti', i % 6).setDepth(8)
           this.scene.tweens.add({
             targets: part,
@@ -283,6 +277,7 @@ export class Stage {
           })
         }
         break
+      }
       case 'warning':
         break
       case 'open':
@@ -304,6 +299,7 @@ export class Stage {
   }
 
   private burst(x: number, y: number, color: number, count: number, radius: number) {
+    if (this.scene.registry?.get('powerSave')) count = Math.ceil(count / 2)
     for (let i = 0; i < count; i++) {
       const size = (i % 2) + 2
       const dot = this.scene.add.rectangle(x, y, size, size, color).setDepth(7)

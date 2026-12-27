@@ -1,14 +1,16 @@
 import { prepareInstall } from './install.ts'
 import Phaser from 'phaser'
-import { preloadAssets, prepareAssets } from './art/assets.ts'
-import { preloadBay, prepareBay } from './art/bay/index.ts'
-import { asset } from './art/resources.ts'
+import { preloadHome, prepareHome, AssetStream } from './art/stream.ts'
+import { Preparation } from './ui/preparation.ts'
+import { scoreCard } from './ui/score-card.ts'
+import { KeepAwake } from './ui/awake.ts'
+import { bindHandheld, filters, type LevelFilter } from './ui/handheld.ts'
+import { ContinueBook, Countdown, homeTarget } from './game/continue.ts'
 import { SaveSession } from './game/storage.ts'
 import { Voyage } from './game/voyage.ts'
 import { Expedition } from './expedition.ts'
 import { Fleet } from './game/fleet.ts'
 import { Frontier } from './frontier.ts'
-import { preloadFleet } from './art/fleet.ts'
 import type { Destination, Entry } from './hub.ts'
 import { home } from './art/home.ts'
 import { landscape } from './art/landscape.ts'
@@ -24,17 +26,18 @@ import {
   LAYOUT_KEY,
   PadEdges,
   readSettings,
+  suggestButtons,
   withKeys,
   nextScenery,
   saveSettings,
 } from './game/devices.ts'
 import { OptionsMenu } from './options.ts'
-import { focusNeighbor } from './ui/options.ts'
+import { focusNeighbor, moveHelp, firstSteps, type LessonStep } from './ui/options.ts'
 import { isHero } from './game/heroes.ts'
 import { levels, info, isMode, modes, type Mode, next, chapter, onPage } from './game/levels.ts'
 import { clock, readSave, record, resume, remember, earned, SAVE_KEY, OLD_SAVE_KEY } from './game/profile.ts'
 import type { Run } from './game/run.ts'
-import { FixedClock, frameSeconds, gameFps } from './game/timing.ts'
+import { FixedClock, frameSeconds, gameFps, idleRendering } from './game/timing.ts'
 import { PerformanceDisplay } from './ui/performance.ts'
 import {
   toggleOverview,
@@ -56,6 +59,7 @@ import './ui/frontier.css'
 import './ui/harbor.css'
 import './ui/infinite.css'
 import './ui/touch.css'
+import './ui/score-card.css'
 
 // Landscape locking is an optional enhancement on mobile browsers.
 const screenOrientation = () =>
@@ -88,10 +92,17 @@ class Adventure extends Phaser.Scene {
   private endDelay = 0
   private tip = ''
   private tipUntil = 0
+  private lesson?: LessonStep
   private dirtySize = false
   private clearance = new HudClearance()
   private ready = false
   private missingArt!: Set<string>
+  private stream!: AssetStream
+  private preparation!: Preparation
+  private dismissCard?: () => void
+  private readonly awake = new KeepAwake()
+  private wakeRequested = false
+  private lastActivity = 0
   private fromHonors: Screen = 'home'
   private reward?: Mode
   private expedition?: Expedition
@@ -99,6 +110,13 @@ class Adventure extends Phaser.Scene {
   private frontier?: Frontier
   private voyage?: Voyage
   private storage?: SaveSession
+  private book = new ContinueBook()
+  private countdown = new Countdown()
+  private interruptedRun?: Run
+  private previousBest = 0
+  private elapsedToNext = 0
+  private filter: LevelFilter = 'all'
+  private counter?: HTMLElement
   private stale = false
   private temporary = false
   private medals!: TrialBook
@@ -109,14 +127,12 @@ class Adventure extends Phaser.Scene {
 
   preload() {
     const progress = ui.querySelector('progress')!
-    this.load.on('progress', (value: number) => {
+    const report = (value: number) => {
       progress.value = value
-    })
-    this.missingArt = preloadAssets(this)
-    preloadBay(this)
-    preloadFleet(this)
-    this.load.audio('abyss', asset('audio/abyss.mp3'))
-    this.load.audio('duet', asset('audio/duet.mp3'))
+    }
+    this.load.on('progress', report)
+    this.load.once('complete', () => this.load.off('progress', report))
+    this.missingArt = preloadHome(this)
   }
 
   create() {
@@ -130,8 +146,9 @@ class Adventure extends Phaser.Scene {
       this.scene.pause()
       return
     }
-    prepareAssets(this)
-    prepareBay(this)
+    prepareHome(this)
+    this.stream = new AssetStream(this)
+    this.preparation = new Preparation(ui, this.stream)
     try {
       this.storage = new SaveSession(localStorage, () => queueMicrotask(() => this.syncProgress()))
       this.profile = readSave(this.storage.getItem(SAVE_KEY) ?? this.storage.getItem(OLD_SAVE_KEY))
@@ -140,11 +157,14 @@ class Adventure extends Phaser.Scene {
       this.storage = undefined
       this.temporary = true
     }
-    this.audio = new AudioBus(this, this.profile.muted)
+    this.book = new ContinueBook(this.storage)
+    this.audio = new AudioBus(this, this.profile.muted, (key) => this.stream.audio(key))
     this.library = new TapeLibrary(this.storage)
     this.medals = new TrialBook(this.storage)
     try {
-      this.settings = readSettings(this.storage?.getItem(LAYOUT_KEY) ?? null)
+      const saved = this.storage?.getItem(LAYOUT_KEY) ?? null
+      this.settings = readSettings(saved)
+      if (!saved && matchMedia(touchQuery).matches) this.settings.large = suggestButtons(innerWidth, innerHeight)
     } catch {
       /* Device defaults. */
     }
@@ -157,11 +177,45 @@ class Adventure extends Phaser.Scene {
     this.rebuild()
     this.show('home')
     this.bindInput()
-    gameReady?.()
+    const last = this.book.last
+    const first =
+      last === 'bay' || last?.startsWith('trial/') ? 'voyage' : last?.startsWith('sea/') ? 'fight' : 'classic'
+    const warm = window.setTimeout(() => {
+      this.audio.warm()
+      // Give the first playable group a head start over the offline cache.
+      void Promise.race([this.stream.warmup(first), new Promise((resolve) => setTimeout(resolve, 3200))]).then(
+        () => gameReady?.(),
+      )
+    }, 45)
+    this.events.once('shutdown', () => {
+      clearTimeout(warm)
+      this.stream.dispose()
+      this.dismissCard?.()
+      this.preparation.cancel()
+      this.keepAwake(false)
+    })
   }
 
+  private keepAwake(enabled: boolean) {
+    const wanted = enabled && this.settings.awake && !document.hidden
+    if (wanted === this.wakeRequested) return
+    this.wakeRequested = wanted
+    void this.awake.sync(wanted)
+  }
+  private get scheme() {
+    return this.frontier ? 'fight' : (this.expedition?.scheme ?? 'classic')
+  }
+  private get activeRun() {
+    if (this.options || this.stale) return
+    if (this.frontier) return this.frontier.activeRun
+    if (this.expedition) return this.expedition.activeRun
+    if (this.mode === 'play' && (this.run?.status === 'playing' || this.run?.status === 'hurt')) return this.run
+  }
   private applySettings() {
-    sizeTouch(this.settings)
+    sizeTouch(this.settings, this.scheme)
+    const root = document.documentElement
+    for (const key of ['largeLife', 'largeFruit', 'largeMission', 'compactHud'] as const)
+      root.toggleAttribute('data-' + key.toLowerCase(), this.settings[key])
     this.performance.apply(this.game.loop, this.settings)
     this.registry.set('shake', this.settings.shake)
     this.registry.set('scenery', this.settings.scenery)
@@ -171,8 +225,16 @@ class Adventure extends Phaser.Scene {
   private syncProgress() {
     if (this.stale || !this.storage) return
     try {
-      if (!this.storage.changed()) return
-      if (this.mode === 'home' && !this.options && !this.expedition && !this.frontier) {
+      const home = this.mode === 'home' && !this.options && !this.expedition && !this.frontier
+      if (!this.storage.changed()) {
+        if (home && this.book.refresh()) {
+          this.preparation.cancel()
+          this.show('home')
+        }
+        return
+      }
+      this.preparation.cancel()
+      if (home) {
         this.storage = new SaveSession(localStorage, () => queueMicrotask(() => this.syncProgress()))
         this.restore()
         this.audio.mute(this.profile.muted)
@@ -184,6 +246,11 @@ class Adventure extends Phaser.Scene {
       return
     }
     this.stale = true
+    this.dismissCard?.()
+    this.keepAwake(false)
+    this.cancelAutoNext()
+    this.countdown.cancel()
+    this.clearCounter()
     this.audio.musicFor(false)
     this.anims.pauseAll()
     this.tweens.pauseAll()
@@ -197,6 +264,7 @@ class Adventure extends Phaser.Scene {
     this.index = resume(this.profile)
     this.medals = new TrialBook(this.storage)
     this.library = new TapeLibrary(this.storage)
+    this.book = new ContinueBook(this.storage)
     this.voyage = undefined
     this.fleet = undefined
     this.rebuild()
@@ -214,9 +282,10 @@ class Adventure extends Phaser.Scene {
   private rebuild() {
     this.tweens.killAll()
     for (const child of [...this.children.list]) child.destroy()
-    const view = this.run ? playfield(this.run.level.mode !== 'trail' ? this.run.level.width + 8 : 256) : measure()
+    sizeTouch(this.settings, 'classic')
+    const view = this.run ? playfield(this.run.level) : measure()
     this.scale.resize(view.width, view.height)
-    this.cameras.main.setViewport(0, 0, view.width, view.height).setScroll(0, 0).setRoundPixels(true)
+    this.cameras.main.setViewport(0, 0, view.width, view.height).setZoom(1).setScroll(0, 0).setRoundPixels(true)
     this.sky = landscape(this, this.run?.level.theme ?? 8, view)
     if (this.run) {
       const dust = this.profile.dust ? parseInt(info[this.profile.dust].color.slice(1), 16) : undefined
@@ -230,8 +299,13 @@ class Adventure extends Phaser.Scene {
     if (this.mode === 'play' || this.mode === 'demo') this.clearance.connect(ui, view.width, view.height)
   }
 
-  private show(mode: Screen) {
+  private show(mode: Screen, firstFinish = false) {
+    if (mode === 'pause' && this.race && !this.demo && !this.exercise) this.book.capture(this.race, true)
     this.mode = mode
+    delete ui.dataset.lesson
+    if (mode === 'modes') this.filter = 'all'
+    this.elapsedToNext =
+      firstFinish && mode === 'finished' && this.settings.autoNext && next(this.index) !== undefined ? 4000 : 0
     this.pad.clear()
     this.simulation.clear()
     const paused = mode === 'pause' || mode === 'practice-end' || !!this.demo?.paused
@@ -251,7 +325,13 @@ class Adventure extends Phaser.Scene {
         profile: this.profile,
         fullscreen: !!document.fullscreenElement,
         southpaw: this.settings.southpaw,
+        movement: this.settings.movement,
         temporary: this.temporary,
+        filter: this.filter,
+        autoNext: !!this.elapsedToNext,
+        previousBest: this.previousBest,
+        quick: mode === 'home' ? this.quick() : undefined,
+        safePoint: mode === 'home' && !this.profile.trial && !!this.book.lookup(resume(this.profile)),
         cinema: this.race
           ? { best: !!this.race.best, last: this.race.watchable, racing: this.ghost, saved: this.race.saved }
           : undefined,
@@ -282,6 +362,55 @@ class Adventure extends Phaser.Scene {
       )
   }
 
+  private get preparingResume() {
+    return this.countdown.protects(
+      this.settings.countdown,
+      !!this.interruptedRun && this.interruptedRun === this.activeRun,
+    )
+  }
+  private clearCounter() {
+    this.counter?.remove()
+    this.counter = undefined
+  }
+  private cancelAutoNext() {
+    if (!this.elapsedToNext) return
+    this.elapsedToNext = 0
+    ui.querySelector('[data-action="stay"]')?.remove()
+  }
+  private waiting(delta: number) {
+    if (this.elapsedToNext) {
+      this.elapsedToNext = Math.max(0, this.elapsedToNext - Math.min(delta, 100))
+      if (!this.elapsedToNext) {
+        this.action('next')
+        return true
+      }
+      const n = ui.querySelector('[data-action="stay"] span')
+      const label = String(Math.ceil(this.elapsedToNext / 1000))
+      if (n && n.textContent !== label) n.textContent = label
+    }
+    if (this.interruptedRun && this.activeRun) {
+      this.countdown.resume(this.settings.countdown && this.activeRun === this.interruptedRun)
+      this.interruptedRun = undefined
+    }
+    if (!this.countdown.running) return false
+    if (!this.activeRun) {
+      this.countdown.cancel()
+      this.clearCounter()
+      return false
+    }
+    if (!this.counter) {
+      this.counter = document.createElement('div')
+      this.counter.className = 'resume-count'
+      this.counter.innerHTML =
+        '<strong aria-live="polite"></strong><button data-action="skip-count">跳过倒数</button>'
+      ui.append(this.counter)
+    }
+    const count = this.countdown.tick(delta)
+    if (!count) this.clearCounter()
+    else if (this.counter.firstElementChild!.textContent !== String(count))
+      this.counter.firstElementChild!.textContent = String(count)
+    return true
+  }
   private browseChapter(page: number) {
     const visible = onPage(this.index, page)
     if (!visible.length) return
@@ -291,10 +420,40 @@ class Adventure extends Phaser.Scene {
     ui.querySelector<HTMLButtonElement>('.choice.current')?.focus({ preventScroll: true })
   }
 
-  private start(index: number) {
+  private quick() {
+    if (!this.book.last || this.book.last === 'classic') return
+    return homeTarget(this.book.last, this.harbor().fleet, Date.now())
+  }
+  private continuePlaying() {
+    this.book.refresh()
+    const quick = this.quick()
+    if (!quick) return this.start(resume(this.profile), true)
+    if (quick.destination === 'port') return this.openHarbor('port')
+    if (quick.kind) {
+      this.openHarbor('lobby')
+      this.frontier?.action('kind-' + quick.kind)
+      if (quick.resumeTrip) this.frontier?.action('begin')
+      return
+    }
+    this.preparation.open('voyage', () => {
+      this.action('expedition')
+      if (quick.trial) this.expedition?.action('duo-' + quick.trial)
+      else this.expedition?.action('embark')
+    })
+  }
+  private start(index: number, recover = false) {
     if (!levels[index]) return
+    if (!this.stream.ready('classic')) return this.preparation.open('classic', () => this.start(index, recover))
     this.index = index
-    this.race = new Race(index, this.profile.trial, this.profile.hero, this.library)
+    const previous = recover && !this.profile.trial ? this.book.lookup(index) : undefined
+    const resumed = previous && Race.recover(index, this.profile.hero, this.library, previous)
+    if (!resumed || resumed.recoveredEarlier) this.book.clear()
+    if (resumed?.recoveredEarlier) this.book.capture(resumed, true)
+    this.interruptedRun = undefined
+    this.book.remember('classic')
+    this.race = resumed ?? new Race(index, this.profile.trial, this.profile.hero, this.library)
+    const score = this.profile.records[index]
+    this.previousBest = this.profile.trial ? score.crown : score.time
     this.run = this.race.run
     this.ready = true
     this.reward = undefined
@@ -302,13 +461,19 @@ class Adventure extends Phaser.Scene {
     this.save()
     this.endDelay = 0
     const touch = touching()
-    this.tip =
-      index === 0
-        ? touch
-          ? '按住方向键滑动换向　连按 ↑ 二段跳'
-          : '<kbd>A</kbd> <kbd>D</kbd> 移动　<kbd>空格</kbd> 跳跃　再按一次二段跳'
-        : this.run.level.tip
-    this.tipUntil = 4.3
+    this.tip = resumed?.recoveredEarlier
+      ? '落点附近有危险，已退回稍早的位置'
+      : resumed
+        ? '已恢复到上次落脚点'
+        : previous
+          ? '恢复点已失效，从关卡入口出发'
+          : index === 0
+            ? touch
+              ? moveHelp[this.settings.movement] + '　连按 ↑ 二段跳'
+              : '<kbd>A</kbd> <kbd>D</kbd> 移动　<kbd>空格</kbd> 跳跃　再按一次二段跳'
+            : this.run.level.tip
+    this.lesson = touch && !previous && !this.profile.trial && index === 0 && !score.stars ? 'move' : undefined
+    this.tipUntil = this.run.elapsed + (resumed ? 1.4 : 4.3)
     this.rebuild()
     this.show('play')
   }
@@ -386,6 +551,8 @@ class Adventure extends Phaser.Scene {
         audio: this.audio,
         settings: this.settings,
         actor: this.profile.hero,
+        preparation: this.preparation,
+        enter: (place) => this.book.remember(place),
         backdrop: () => {
           if (this.expedition) this.expedition.rebuild()
           else this.rebuild()
@@ -424,8 +591,10 @@ class Adventure extends Phaser.Scene {
       {
         ui,
         paused,
+        scheme: this.scheme,
         settings: this.settings,
         store: this.storage,
+        stats: () => this.performance.lastReading,
         apply: () => this.applySettings(),
         restored: () => this.restore(),
         exit: () => {
@@ -442,7 +611,7 @@ class Adventure extends Phaser.Scene {
           }
         },
       },
-      action === 'phone' ? 'phone' : 'keys',
+      action === 'phone' ? 'phone' : touching() ? 'mix' : 'keys',
     )
   }
 
@@ -451,7 +620,31 @@ class Adventure extends Phaser.Scene {
       if (action === 'reload') location.reload()
       return
     }
+    if (this.preparation.busy) return this.preparation.action(action)
+    if (this.dismissCard) {
+      if (action === 'close-card') {
+        this.dismissCard()
+        this.dismissCard = undefined
+        this.show('finished')
+        this.cancelAutoNext()
+      }
+      return
+    }
     if (this.options) return this.options.action(action)
+    if (action === 'skip-count') {
+      this.countdown.cancel()
+      this.clearCounter()
+      return
+    }
+    if (action === 'stay') return this.cancelAutoNext()
+    if (action.startsWith('filter-') && this.mode === 'levels') {
+      const key = action.slice(7)
+      if (Object.hasOwn(filters, key)) {
+        this.filter = key as LevelFilter
+        this.show('levels')
+      }
+      return
+    }
     if (action === 'overview') {
       const button = ui.querySelector<HTMLElement>('button.lens')
       if (button) {
@@ -460,6 +653,7 @@ class Adventure extends Phaser.Scene {
       }
       return
     }
+    if (action === 'home' || action === 'start') this.interruptedRun = undefined
     if (action === 'home' || action === 'start' || action === 'phone' || action === 'options') resetOverview()
     if (action === 'phone' || action === 'options') return this.openOptions(action)
     if (this.frontier && action !== 'sound' && action !== 'full') return this.frontier.action(action)
@@ -481,7 +675,14 @@ class Adventure extends Phaser.Scene {
       case 'harbor':
         this.openHarbor(action === 'infinite' ? 'lobby' : 'port')
         break
+      case 'share':
+        if (this.mode === 'finished' && this.run) {
+          this.cancelAutoNext()
+          this.dismissCard = scoreCard(ui, this.run, this.index, this.profile.hero)
+        }
+        break
       case 'expedition':
+        if (!this.stream.ready('voyage')) return this.preparation.open('voyage', () => this.action('expedition'))
         this.expedition = new Expedition(
           this,
           ui,
@@ -495,6 +696,7 @@ class Adventure extends Phaser.Scene {
             this.show('home')
           },
           (task) => this.openHarbor('port', task),
+          (place) => this.book.remember(place),
         )
         break
       case 'last':
@@ -584,7 +786,7 @@ class Adventure extends Phaser.Scene {
         this.show(action)
         break
       case 'start': {
-        this.start(resume(this.profile))
+        this.continuePlaying()
         break
       }
       case 'next': {
@@ -656,6 +858,24 @@ class Adventure extends Phaser.Scene {
   private bindInput() {
     const listener = new AbortController()
     const options = { signal: listener.signal }
+    const notice = () => {
+      this.lastActivity = performance.now()
+    }
+    notice()
+    for (const event of ['pointerdown', 'keydown', 'pageshow', 'focus'])
+      window.addEventListener(event, notice, { ...options, passive: true })
+    bindHandheld(
+      ui,
+      options.signal,
+      (delta) => {
+        if (this.mode === 'levels') this.browseChapter(chapter(this.index) + delta)
+      },
+      (index) => {
+        if (this.mode !== 'levels' || !levels[index]) return
+        this.index = index
+        this.show('preview')
+      },
+    )
     this.events.once('shutdown', () => {
       listener.abort()
       this.clearance.clear()
@@ -704,19 +924,25 @@ class Adventure extends Phaser.Scene {
     }
     ui.addEventListener('focusin', choose, options)
     ui.addEventListener('pointerover', choose, options)
-    const fingers = bindTouch(ui, listener.signal, (key, down) => {
-      const id = 'touch-' + key
-      if (!down) {
-        this.pad.release(id)
-        this.frontier?.release(id)
-        this.expedition?.release(id)
-      } else if (this.frontier) this.frontier.press(id, key)
-      else if (this.expedition) this.expedition.press(id, key)
-      else if (this.mode === 'play') {
-        this.ready = false
-        this.pad.press(id, key as Button)
-      }
-    })
+    const fingers = bindTouch(
+      ui,
+      listener.signal,
+      (key, down) => {
+        if (down && this.preparingResume && key !== 'left' && key !== 'right') return
+        const id = 'touch-' + key
+        if (!down) {
+          this.pad.release(id)
+          this.frontier?.release(id)
+          this.expedition?.release(id)
+        } else if (this.frontier) this.frontier.press(id, key)
+        else if (this.expedition) this.expedition.press(id, key)
+        else if (this.mode === 'play') {
+          this.ready = false
+          this.pad.press(id, key as Button)
+        }
+      },
+      () => this.settings,
+    )
     window.addEventListener('keydown', (e) => this.keydown(e), options)
     window.addEventListener(
       'keyup',
@@ -728,7 +954,7 @@ class Adventure extends Phaser.Scene {
       options,
     )
     const resize = () => {
-      sizeTouch(this.settings)
+      sizeTouch(this.settings, this.scheme)
       this.options?.resize()
       this.dirtySize = true
     }
@@ -739,6 +965,14 @@ class Adventure extends Phaser.Scene {
     window.addEventListener('pageshow', () => this.syncProgress(), options)
     const interrupt = () => {
       if (this.stale) return
+      this.keepAwake(false)
+      if (this.preparation.busy) this.preparation.cancel()
+      if (this.activeRun) {
+        this.interruptedRun = this.activeRun
+        this.countdown.interrupt()
+        this.clearCounter()
+      }
+      this.cancelAutoNext()
       fingers.clear()
       this.options?.interrupt()
       if (this.frontier) return this.frontier.interrupt()
@@ -749,6 +983,7 @@ class Adventure extends Phaser.Scene {
       } else if (this.mode === 'play' && (this.run?.status === 'playing' || this.run?.status === 'hurt'))
         this.show('pause')
     }
+    document.addEventListener('freeze', interrupt, options)
     window.addEventListener('blur', interrupt, options)
     window.addEventListener('pagehide', interrupt, options)
     matchMedia('(orientation: landscape)').addEventListener(
@@ -767,7 +1002,13 @@ class Adventure extends Phaser.Scene {
       },
       options,
     )
-    ui.addEventListener('contextmenu', (e) => e.preventDefault(), options)
+    ui.addEventListener(
+      'contextmenu',
+      (e) => {
+        if (!(e.target as Element).closest('.score-card img')) e.preventDefault()
+      },
+      options,
+    )
   }
 
   private closeDialog() {
@@ -779,8 +1020,25 @@ class Adventure extends Phaser.Scene {
 
   private keydown(e: KeyboardEvent) {
     if (this.stale || e.ctrlKey || e.metaKey || e.altKey) return
+    if (this.preparation.busy || this.dismissCard) {
+      if (e.code === 'Escape' || e.code === 'KeyP') {
+        e.preventDefault()
+        if (!e.repeat) this.closeDialog()
+      } else if (e.code.startsWith('Arrow')) focusNeighbor(ui, e.code)
+      return
+    }
     if (this.options) return this.options.key(e)
     const key = keyboardCode(this.settings, e.code)
+    if (
+      this.preparingResume &&
+      !['Escape', 'KeyP', 'KeyM'].includes(key) &&
+      bindings[key] !== 'left' &&
+      bindings[key] !== 'right'
+    ) {
+      if (key === 'Enter' || key === 'Space') this.action('skip-count')
+      e.preventDefault()
+      return
+    }
     if ((key === 'Escape' || key === 'KeyP') && !e.repeat && this.closeDialog()) {
       e.preventDefault()
       return
@@ -839,6 +1097,9 @@ class Adventure extends Phaser.Scene {
         case 'finished':
           this.action(next(this.index) !== undefined ? 'next' : 'levels')
           break
+        case 'preview':
+          this.action('level-' + this.index)
+          break
         case 'levels':
           ui.querySelector<HTMLButtonElement>('.choice.current')?.click()
           break
@@ -865,7 +1126,7 @@ class Adventure extends Phaser.Scene {
   private paintHud() {
     const r = this.run!
     const camera = this.cameras.main
-    this.clearance.update(r.x - camera.scrollX, r.y - camera.scrollY)
+    this.clearance.update(r.x - camera.scrollX, r.y - camera.scrollY, camera.zoom)
     const text = (id: string, value: string) => {
       const node = document.getElementById(id)!
       if (node.textContent !== value) node.textContent = value
@@ -897,20 +1158,30 @@ class Adventure extends Phaser.Scene {
       return
     }
     const tip = ui.querySelector<HTMLElement>('.tip')!
-    const content = this.exercise
-      ? this.ready
-        ? '分段练习 · 移动或跳跃开始，不计成绩'
-        : ''
-      : this.ready
-        ? this.tip + '<span class="launch">移动或跳跃开始</span>'
-        : r.elapsed < this.tipUntil
-          ? this.tip
+    const step =
+      this.exercise || !touching() || r.elapsed > 10
+        ? undefined
+        : this.lesson === 'move' && !this.ready
+          ? 'jump'
+          : this.lesson
+    if (ui.dataset.lesson !== (step ?? '')) ui.dataset.lesson = step ?? ''
+    const content = step
+      ? firstSteps(step, this.settings)
+      : this.exercise
+        ? this.ready
+          ? '分段练习 · 移动或跳跃开始，不计成绩'
           : ''
+        : this.ready
+          ? this.tip + '<span class="launch">移动或跳跃开始</span>'
+          : r.elapsed < this.tipUntil
+            ? this.tip
+            : ''
     const html = withKeys(content, this.settings)
     if (tip.innerHTML !== html) tip.innerHTML = html
   }
 
   private joy(key: string, down: boolean) {
+    if (down) this.lastActivity = performance.now()
     const id = 'pad-' + key
     if (!down) {
       this.pad.release(id)
@@ -918,7 +1189,17 @@ class Adventure extends Phaser.Scene {
       this.expedition?.release(id)
       return
     }
+    if (this.preparingResume && !['ArrowLeft', 'ArrowRight', 'Escape'].includes(key)) {
+      if (key === 'Space') this.action('skip-count')
+      return
+    }
     if ((key === 'Escape' || key === 'KeyE') && this.closeDialog()) return
+    if (this.preparation.busy || this.dismissCard) {
+      if (key.startsWith('Arrow')) focusNeighbor(ui, key)
+      if (key === 'Space' && document.activeElement instanceof HTMLElement && ui.contains(document.activeElement))
+        document.activeElement.click()
+      return
+    }
     if (!this.options && this.frontier) return this.frontier.gamepad(key, id)
     if (
       !this.options &&
@@ -980,8 +1261,24 @@ class Adventure extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     if (this.stale) return
-    const idle = ui.firstElementChild?.classList.contains('veil') && !(this.options && this.settings.showFps)
-    this.performance.frame(_time, !!idle || document.hidden)
+    const run = this.activeRun
+    const activity =
+      this.options && this.settings.showFps
+        ? 'preview'
+        : this.options || ui.firstElementChild?.classList.contains('veil')
+          ? 'menu'
+          : run
+            ? run.elapsed || this.preparingResume
+              ? 'playing'
+              : 'waiting'
+            : this.mode === 'home' && !this.expedition && !this.frontier
+              ? 'home'
+              : 'preview'
+    const idle = idleRendering(activity, _time - this.lastActivity)
+    this.keepAwake(!!run && !idle)
+    this.performance.frame(_time, idle || document.hidden, !!run && !this.preparingResume)
+    if (this.registry.get('powerSave') !== this.performance.reduced)
+      this.registry.set('powerSave', this.performance.reduced)
     this.pollGamepad()
     if (this.dirtySize) {
       this.dirtySize = false
@@ -989,7 +1286,7 @@ class Adventure extends Phaser.Scene {
       else if (this.expedition) this.expedition.rebuild()
       else this.rebuild()
     }
-    if (this.options) return
+    if (document.hidden || this.options || this.preparation.busy || this.dismissCard || this.waiting(delta)) return
     const dt = frameSeconds(delta)
     if (this.frontier) return this.frontier.update(dt)
     if (this.expedition) return this.expedition.update(dt)
@@ -1016,6 +1313,13 @@ class Adventure extends Phaser.Scene {
       this.audio.cue(e.type)
       this.stage.effect(e)
       if (this.demo || this.exercise) continue
+      if (this.lesson) {
+        if (e.type === 'jump') this.lesson = 'again'
+        if (e.type === 'flip' || e.type === 'hurt' || e.type === 'finish' || e.type === 'flag') {
+          this.lesson = undefined
+          this.tipUntil = 0
+        }
+      }
       if (e.type === 'open' && r.level.mode !== 'trail' && (r.level.mode !== 'tower' || r.level.tokens.length)) {
         this.tip = '星门已开启，进入蓝色光门'
         this.tipUntil = r.elapsed + 2.7
@@ -1040,6 +1344,7 @@ class Adventure extends Phaser.Scene {
       }
     }
     r.events.length = 0
+    if (!this.demo && !this.exercise && this.race) this.book.capture(this.race)
     if (!this.demo && !this.exercise) this.stage.project(this.ghost ? this.race?.shade : undefined, r.elapsed)
     this.sky(this.ambient, this.stage.update(r, dt * (this.demo?.speed ?? 1), this.simulation.position(r)))
     this.paintHud()
@@ -1060,7 +1365,7 @@ class Adventure extends Phaser.Scene {
     if (r.status === 'lost') this.show('lost')
     if (r.status === 'finished') {
       this.endDelay += dt
-      if (this.endDelay > 0.87) this.show('finished')
+      if (this.endDelay > 0.87) this.show('finished', true)
     }
   }
 }

@@ -1,4 +1,5 @@
 const paths = {
+  share: 'M7 0h2v1h1v1h1v1h1v1h1v1H9v6H7V5H3V4h1V3h1V2h1V1h1zM1 7h4v2H3v5h10V9h-2V7h4v9H1z',
   phone: 'M4 0h8v1h1v14h-1v1H4v-1H3V1h1zM5 2v10h6V2zm2 11v1h2v-1z',
   infinity:
     'M0 5h1V4h2V3h2v1h1v1h1v1h1v1h1V6h1V5h1V4h1V3h2v1h1v1h1v6h-1v1h-1v1h-2v-1h-1v-1h-1v-1H9V9H8v1H7v1H6v1H5v1H3v-1H1v-1H0zM2 6v4h3V9h1V7H5V6zM11 7v2h1v1h2V6h-2v1z',

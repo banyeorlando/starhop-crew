@@ -1,3 +1,4 @@
+import { readPads, type PadProfiles } from './pad-profiles.ts'
 import type { Point } from './schema.ts'
 
 export const LAYOUT_KEY = 'starhop-crew.settings.1'
@@ -33,15 +34,33 @@ export function nextScenery(value: Scenery): Scenery {
 }
 export type PadKeys = Record<Action, Point>
 export type PadLayouts = Partial<Record<'landscape' | 'portrait', PadKeys>>
-export interface Settings {
+export const zoomLevels = ['auto', 100, 110, 125, 135, 150, 175] as const
+export const movements = { buttons: '左右键', slide: '滑动区', stick: '浮动摇杆' } as const
+export const frameRates = [0, 60, 30, 'auto'] as const
+export const phoneSwitches = {
+  touchAssist: true,
+  countdown: true,
+  haptics: false,
+  touchDebug: false,
+  awake: false,
+  autoNext: false,
+  compactHud: false,
+  largeLife: false,
+  largeFruit: false,
+  largeMission: false,
+}
+export type PhoneSwitch = keyof typeof phoneSwitches
+export interface Settings extends Record<PhoneSwitch, boolean> {
+  pads: PadProfiles
+  movement: keyof typeof movements
   layout: PadLayouts
-  zoom: 100 | 125 | 150
+  zoom: (typeof zoomLevels)[number]
   largeType: boolean
   scenery: Scenery
   touch: 'auto' | 'on' | 'off'
   large: boolean
   southpaw: boolean
-  fps: 0 | 30 | 60
+  fps: (typeof frameRates)[number]
   showFps: boolean
   keys: Record<Action, string>
   music: number
@@ -52,6 +71,10 @@ const allowed = (key: string) =>
   /^(Key[A-Z]|Digit\d)$/.test(key) && !['KeyM', 'KeyR', 'KeyP', 'KeyT'].includes(key)
 const volume = (n: unknown) =>
   typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100 ? Math.round(n) : 70
+
+export function suggestButtons(width: number, height: number) {
+  return Math.min(width, height) < 360
+}
 
 export function readSettings(raw: string | null): Settings {
   const base: Settings = {
@@ -64,7 +87,10 @@ export function readSettings(raw: string | null): Settings {
     large: false,
     southpaw: false,
     layout: {},
-    zoom: 100,
+    ...phoneSwitches,
+    pads: readPads(null),
+    movement: 'buttons',
+    zoom: 'auto',
     largeType: false,
     fps: 0,
     showFps: false,
@@ -77,6 +103,8 @@ export function readSettings(raw: string | null): Settings {
       new Set(actions.map((k) => v.keys[k])).size === actions.length
     ) {
       for (const k of actions) base.keys[k] = v.keys[k]
+      // Fully populated settings from before zoom existed used the original view.
+      base.zoom = 100
     }
     base.music = volume(v?.music)
     base.effects = volume(v?.effects)
@@ -84,9 +112,14 @@ export function readSettings(raw: string | null): Settings {
     if (v?.touch === 'on' || v?.touch === 'off') base.touch = v.touch
     base.large = v?.large === true
     base.southpaw = v?.southpaw === true
-    if (v?.fps === 30 || v?.fps === 60) base.fps = v.fps
+    if (frameRates.includes(v?.fps)) base.fps = v.fps
+    for (const k of Object.keys(phoneSwitches) as PhoneSwitch[]) {
+      if (typeof v?.[k] === 'boolean') base[k] = v[k]
+    }
+    base.pads = readPads(v?.pads)
+    if (v?.movement === 'slide' || v?.movement === 'stick') base.movement = v.movement
     base.showFps = v?.showFps === true
-    if (v?.zoom === 125 || v?.zoom === 150) base.zoom = v.zoom
+    if (v?.zoom !== undefined) base.zoom = zoomLevels.includes(v.zoom) ? v.zoom : 100
     base.largeType = v?.largeType === true
     const ratio = (n: unknown) => typeof n === 'number' && n >= 0 && n <= 1
     for (const name of ['landscape', 'portrait'] as const) {

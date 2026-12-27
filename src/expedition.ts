@@ -9,7 +9,8 @@ import { Pilot } from './game/pilot.ts'
 import { FixedClock } from './game/timing.ts'
 import { Voyage } from './game/voyage.ts'
 import { findTrial, type TrialBook } from './game/duo.ts'
-import { playfield, touching, touchManual } from './ui/touch.ts'
+import type { Place } from './game/continue.ts'
+import { playfield, sizeTouch, touching, touchManual } from './ui/touch.ts'
 import { HudClearance } from './ui/layout.ts'
 import { BayHud, type Page, voyagePanel } from './ui/voyage.ts'
 import { withKeys, type Settings } from './game/devices.ts'
@@ -23,6 +24,7 @@ export class Expedition {
   private readonly medals: TrialBook
   private readonly settings: Settings
   private tandem?: Voyage
+  private readonly enter: (place: Place) => void
   private readonly exit: () => void
   private readonly desk: (id: string) => void
   private readonly pad = new ControlsPad()
@@ -49,6 +51,7 @@ export class Expedition {
     settings: Settings,
     exit: () => void,
     desk: (id: string) => void,
+    enter: (place: Place) => void,
   ) {
     this.scene = scene
     this.ui = ui
@@ -58,6 +61,7 @@ export class Expedition {
     this.settings = settings
     this.exit = exit
     this.desk = desk
+    this.enter = enter
     ui.parentElement!.classList.add('voyaging')
     this.rebuild()
     this.render()
@@ -83,6 +87,12 @@ export class Expedition {
   }
   private get playing() {
     return this.page === 'sail' || this.page === 'pilot'
+  }
+  get scheme() {
+    return this.active.world.trial ? 'trial' : 'voyage'
+  }
+  get activeRun() {
+    return this.controlling && !this.finishDelay ? this.active.world.run : undefined
   }
   get controlling() {
     return this.page === 'sail'
@@ -175,7 +185,8 @@ export class Expedition {
     s.tweens.killAll()
     for (const child of [...s.children.list]) child.destroy()
     const { world: w, crew } = this.active
-    const view = playfield(w.run.level.width + 8)
+    sizeTouch(this.settings, this.scheme)
+    const view = playfield(w.run.level)
     s.scale.resize(view.width, view.height)
     s.cameras.main.setViewport(0, 0, view.width, view.height).setScroll(0, 0).setRoundPixels(true)
     this.sky = attachBay(s, w, view, this.settings.scenery)
@@ -208,6 +219,7 @@ export class Expedition {
     this.ui.innerHTML =
       this.page === 'manual' && touching() ? touchManual(markup, this.settings) : withKeys(markup, this.settings)
     this.hud = undefined
+    if (this.controlling) this.enter(this.active.world.trial ? `trial/${this.active.world.trial.id}` : 'bay')
     if (this.playing) {
       this.hud = new BayHud(this.ui, this.settings)
       this.hud.update(this.active, this.ready && !this.pilot, this.pilot)
@@ -438,7 +450,7 @@ export class Expedition {
     this.sky(r.elapsed, this.stage.update(r, dt * speed, this.simulation.position(r)))
     this.hud?.update(this.active, this.ready && !this.pilot, this.pilot)
     const cam = this.scene.cameras.main
-    this.clearance.update(r.x - cam.scrollX, r.y - cam.scrollY)
+    this.clearance.update(r.x - cam.scrollX, r.y - cam.scrollY, cam.zoom)
     if (this.pilot?.done) {
       this.simulation.clear()
       this.pilotEnding += dt

@@ -99,22 +99,29 @@
   box-shadow: inset 0 3px #10384988;
 }
 
-[data-custom] .touch,
-.touch.edit-pad {
+:is([data-custom], .pad-editor) .touch {
   position: absolute;
   display: block;
   inset: 0;
   pointer-events: none;
 }
-[data-custom] .touch div,
-.touch.edit-pad div {
+:is([data-custom], .pad-editor) .touch div {
   display: contents;
 }
-[data-custom] .touch button,
-.touch.edit-pad button {
+:is([data-custom], .pad-editor) .touch button {
   position: absolute;
   left: var(--slot-x);
   top: var(--slot-y);
+  width: var(--slot-size);
+  height: var(--slot-size);
+  font-size: clamp(14px, calc(var(--slot-size) * 0.31), 22px);
+  opacity: var(--slot-alpha);
+}
+:is([data-custom], .pad-editor) .touch button.empty {
+  opacity: calc(0.55 * var(--slot-alpha));
+}
+:is([data-custom], .pad-editor) .touch button.held {
+  opacity: max(0.72, var(--slot-alpha));
 }
 [data-show-fps] #run-clock::after {
   display: inline;

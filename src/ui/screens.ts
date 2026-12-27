@@ -1,3 +1,7 @@
+import { levelPreview, filters, matchesFilter, resultDelta, type LevelFilter } from './handheld.ts'
+import { moveHelp } from './options.ts'
+import type { Settings } from '../game/devices.ts'
+import type { QuickLink } from '../game/continue.ts'
 import { overviewButton, touchControls } from './touch.ts'
 import { asset, portable } from '../art/resources.ts'
 import { heroes } from '../game/heroes.ts'
@@ -30,6 +34,7 @@ export type Screen =
   | 'help'
   | 'modes'
   | 'levels'
+  | 'preview'
   | 'play'
   | 'demo'
   | 'pause'
@@ -42,7 +47,13 @@ export interface Model {
   run?: Run
   fullscreen: boolean
   southpaw?: boolean
+  movement?: Settings['movement']
   temporary?: boolean
+  quick?: QuickLink
+  safePoint?: boolean
+  previousBest?: number
+  autoNext?: boolean
+  filter?: LevelFilter
   reward?: Mode
   cinema?: { last: boolean; best: boolean; racing: boolean; saved: boolean }
   exercise?: boolean
@@ -73,11 +84,20 @@ export function heartRow(hearts: number, max = 3) {
   ).join('')
 }
 
-function home(profile: Profile) {
+function home({ profile, quick, safePoint }: Model) {
   const { stars: sum, crowns, cleared } = totals(profile)
   const i = resume(profile)
   const continued = cleared || profile.bookmarks[profile.active]
-  const text = continued ? '继续 · ' + modeNames[profile.active] + ' ' + numberInMode(i) : '快速开始'
+  const text =
+    quick?.label ??
+    (continued
+      ? (safePoint ? '恢复 · ' : '继续 · ') + modeNames[profile.active] + ' ' + numberInMode(i)
+      : '快速开始')
+  const symbol = quick
+    ? ({ port: 'harbor', bay: 'anchor', trial: 'swap', sea: 'infinity' } as const)[quick.destination]
+    : profile.trial
+      ? 'crown'
+      : 'play'
   return `<div class="wardrobe">${square('heroes', '选择角色', 'shirt')}
     <button class="collection" aria-label="小队荣誉" data-action="honors">${icon('star')}${sum}${icon('crown')}${crowns}</button></div>
     <div class="home">
@@ -88,7 +108,7 @@ function home(profile: Profile) {
       ${button('expedition', '群岛远征', 'anchor', 'secondary')}
       ${button('harbor', '晨星港', 'harbor', 'secondary')}
       </div>
-      <button class="quick-play" data-action="start">${icon(profile.trial ? 'crown' : 'play')}${text}</button>
+      <button class="quick-play" data-action="start">${icon(symbol)}${text}</button>
     </div>
     <button class="phone-link" data-action="phone">${icon('phone')}手机畅玩</button>
     <button class="how" data-action="help">${icon('gamepad')}操作说明</button>
@@ -184,25 +204,28 @@ export function levelHint(profile: Profile, i: number) {
   )
 }
 
-function levelList(profile: Profile, index: number) {
+function levelList(profile: Profile, index: number, filter: LevelFilter = 'all') {
   const mode = levels[index].mode
   const page = chapter(index)
   const line = onPage(index, page)
   const saved = resume(profile, mode)
-  const current = line.includes(saved) ? saved : index
+  const visible = line.filter((i) => matchesFilter(profile, i, filter))
+  const current = visible.includes(saved) ? saved : visible.includes(index) ? index : visible[0]
   const score = totals(profile, mode)
   const tabs = chapters
     .map((title, i) => {
       const group = onPage(index, i)
       if (!group.length) return ''
       const label = numberInMode(group[0]) + '–' + numberInMode(group.at(-1)!)
-      return `<button data-action="chapter-${i}" aria-pressed="${i === page}">${title} <span>${label}</span></button>`
+      const count = group.filter((n) => matchesFilter(profile, n, filter)).length
+      return `<button data-action="chapter-${i}" aria-pressed="${i === page}">${title} <span>${filter === 'all' ? label : count + ' 关'}</span></button>`
     })
     .join('')
   const grid = chapterRanks[page]
     .map((label, idx) => {
       const tiles = line
         .slice(idx * 3, idx * 3 + 3)
+        .filter((i) => visible.includes(i))
         .map((i) => {
           const rec = profile.records[i]
           const badge = rec.crown ? `<span class="crowned">${icon('crown')}</span>` : ''
@@ -214,6 +237,7 @@ function levelList(profile: Profile, index: number) {
       </button>`
         })
         .join('')
+      if (!tiles) return ''
       return `<div class="chapter tier-${idx}"><div class="tier"><i>${'◆'.repeat(idx + 1)}</i>${label}</div>${tiles}</div>`
     })
     .join('')
@@ -225,9 +249,15 @@ function levelList(profile: Profile, index: number) {
       <button data-action="trial" aria-pressed="${profile.trial}">${icon('crown')}星冠挑战</button>
     </div><span class="tally">${icon('star')} ${score.stars} / ${score.count * 3}　${icon('crown')} ${score.crowns} / ${score.count}</span></div>
     <p class="brief">${profile.trial ? '一颗心 · 必须在限时内收齐水果并抵达终点' : info[mode].intro}</p>
-    <div class="chapter-tabs" role="group" aria-label="选择篇章">${tabs}</div>
-    <div class="choices">${grid}</div>
-    <div class="level-footer" id="level-hint">${levelHint(profile, current)}</div>`,
+    <div class="level-switch"><div class="chapter-tabs" role="group" aria-label="选择篇章">${tabs}</div>
+    <div class="level-filters" role="group" aria-label="筛选关卡">${Object.entries(filters)
+      .map(
+        ([key, name]) => `<button data-action="filter-${key}" aria-pressed="${filter === key}">${name}</button>`,
+      )
+      .join('')}</div>
+    </div><div class="choices">${grid || '<p class="no-levels">本章没有符合条件的关卡</p>'}</div>
+    <div class="level-footer" id="level-hint">${visible.length ? levelHint(profile, current) : '换个篇章或筛选条件试试'}</div>
+    <p class="swipe-note">左右滑动换章　长按关卡预览</p>`,
     'modes',
     'levels-dialog',
   )
@@ -264,12 +294,12 @@ export function mission(r: Run): [string, number] {
   }
 }
 
-function help(southpaw = false) {
+function help(southpaw = false, movement: Settings['movement'] = 'buttons') {
   return modal(
     '操作说明',
     `<div class="guide">
     <p class="touch-help">${southpaw ? '右侧移动，左侧跳跃' : '左侧移动，右侧跳跃'}</p>
-    <p class="touch-help">按住方向键滑动换向，建议横屏</p>
+    <p class="touch-help">${moveHelp[movement]}，建议横屏</p>
     <p class="key-help"><kbd>A</kbd><kbd>D</kbd> 或 <kbd>←</kbd><kbd>→</kbd><span>左右移动</span></p>
     <p class="key-help"><kbd>空格</kbd> 或 <kbd>W</kbd><span>跳跃</span></p>
     <p>空中再跳一次<span>二段跳</span></p>
@@ -366,10 +396,12 @@ function results(won: boolean, model: Model) {
       ${model.temporary ? '<p class="save-warning">进度仅在本页保留，请检查存储空间。</p>' : ''}
       ${reward ? '<div class="unlocked">解锁新尾迹 · ' + info[reward].trail + '</div>' : ''}
       ${won && last ? '<p class="best">' + info[mode].name + '　' + progress.cleared + ' / ' + progress.count + '</p>' : ''}
+      ${won && model.previousBest !== undefined ? `<p class="result-delta">${resultDelta(model.previousBest, run.elapsed)}</p>` : ''}
     </div>${primary}
+    ${won && model.autoNext && !last ? '<button data-action="stay" class="stay">取消连闯 · <span>4</span> 秒</button>' : ''}
     ${won ? '' : button('demo', '通关示范', 'play', 'secondary')}
     ${reviewButtons(model, won ? 'finished' : 'lost')}
-    <div class="extras">${square('home', '返回首页', 'home')}${won ? square('retry', '重新挑战', 'restart') : ''}
+    <div class="extras">${square('home', '返回首页', 'home')}${won ? square('retry', '重新挑战', 'restart') + square('share', '成绩分享卡', 'share') : ''}
       ${!last || !won ? square('levels', '本模式选关', 'levels') : square('modes', '选择模式', 'levels')}</div>`,
     'levels',
   )
@@ -385,17 +417,19 @@ export function screen(name: Screen, model: Model) {
         `<p>另一窗口保存了新进度。</p><p>载入后可从最近的关卡或房间继续。</p>${button('reload', '载入存档', 'replay', 'primary')}`,
       )
     case 'home':
-      return bar + home(profile)
+      return bar + home(model)
     case 'heroes':
       return wardrobe(profile)
     case 'honors':
       return honors(profile)
     case 'help':
-      return help(model.southpaw)
+      return help(model.southpaw, model.movement)
     case 'modes':
       return modeList(profile)
     case 'levels':
-      return levelList(profile, index)
+      return levelList(profile, index, model.filter)
+    case 'preview':
+      return levelPreview(profile, index)
     case 'play':
       return bar + hud(run!, index, false, model)
     case 'demo':

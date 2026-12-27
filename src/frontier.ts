@@ -8,7 +8,8 @@ import { FixedClock } from './game/timing.ts'
 import { clock } from './game/profile.ts'
 import { Hub, type Entry, type Destination } from './hub.ts'
 import { focusNeighbor } from './ui/options.ts'
-import { playfield, touching, touchManual } from './ui/touch.ts'
+import type { Place } from './game/continue.ts'
+import { playfield, sizeTouch, touching, touchManual } from './ui/touch.ts'
 import { HudClearance } from './ui/layout.ts'
 import { heartRow, mission } from './ui/screens.ts'
 import { battleView, infiniteView } from './ui/infinite.ts'
@@ -17,12 +18,16 @@ import { landscape } from './art/landscape.ts'
 import { fortification } from './art/fleet.ts'
 import { Stage } from './art/stage.ts'
 
+import type { Preparation } from './ui/preparation.ts'
+
 interface Display {
+  preparation: Preparation
   scene: Scene
   ui: HTMLElement
   audio: AudioBus
   settings: Settings
   actor: Hero
+  enter: (place: Place) => void
   backdrop: () => void
   exit: (place: Destination) => void
 }
@@ -44,6 +49,9 @@ export class Frontier {
     if (task) this.hub.act('view-job-' + task)
     this.display = view
     this.render()
+  }
+  get activeRun() {
+    return this.hub.page === 'play' && !this.delay ? this.hub.fight?.run : undefined
   }
   private clear() {
     this.simulation.clear()
@@ -75,7 +83,8 @@ export class Frontier {
     scene.tweens.killAll()
     for (const child of [...scene.children.list]) child.destroy()
     const r = this.hub.guide?.run ?? fight.run
-    const view = playfield(r.level.mode === 'trail' ? 256 : r.level.width + 8)
+    sizeTouch(this.display.settings, 'fight')
+    const view = playfield(r.level)
     scene.scale.resize(view.width, view.height)
     scene.cameras.main.setViewport(0, 0, view.width, view.height).setScroll(0, 0).setRoundPixels(true)
     this.sky = landscape(scene, r.level.theme, view)
@@ -88,6 +97,8 @@ export class Frontier {
   render() {
     const m = this.hub
     const { scene, ui, settings } = this.display
+    if (m.page === 'port' || m.page === 'jobs' || m.page === 'log') this.display.enter('port')
+    else if (m.trip && !m.guide) this.display.enter(`sea/${m.trip.kind}`)
     this.updateClock()
     if (this.delay) return
     this.clear()
@@ -131,6 +142,14 @@ export class Frontier {
   }
   action(name: string) {
     if (this.delay) return
+    if (this.hub.needsBay(name)) return this.display.preparation.open('voyage', () => this.perform(name))
+    if (name.startsWith('sail-') || name === 'begin' || name === 'again') {
+      this.display.preparation.open('fight', () => this.perform(name))
+      return
+    }
+    this.perform(name)
+  }
+  private perform(name: string) {
     const { audio, ui } = this.display
     const prior = this.hub.fight
     const watching = this.hub.guide?.run
@@ -245,7 +264,7 @@ export class Frontier {
     put('#mission', goal)
     node('.track i').style.width = Math.round(Math.max(0, Math.min(1, percent)) * 100) + '%'
     const cam = scene.cameras.main
-    this.clearance.update(r.x - cam.scrollX, r.y - cam.scrollY)
+    this.clearance.update(r.x - cam.scrollX, r.y - cam.scrollY, cam.zoom)
     if (guide) {
       put('#guide-act', guide.hint)
       put('[data-action="hold"]', guide.done ? '重播' : guide.paused ? '播放' : '暂停')

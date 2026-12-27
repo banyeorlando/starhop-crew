@@ -1,4 +1,5 @@
 import type { Level, Point } from '../game/schema.ts'
+import type { TravelRules } from '../game/courses/travelRules.ts'
 
 export function viewport(w: number, h: number, minWidth = 256, controls = 0) {
   // Keep the floor at y=224 and its lip above the buttons. Reuse the space
@@ -6,30 +7,66 @@ export function viewport(w: number, h: number, minWidth = 256, controls = 0) {
   const scale = Math.max(
     minWidth / Math.max(1, w),
     270 / Math.max(1, h),
-    232 / Math.max(h * 0.55, h - controls, 1),
+    // Large custom controls in two rows can occupy more than half the
+    // height on a phone with browser chrome and a bottom gesture inset.
+    232 / Math.max(h * 0.4, h - controls, 1),
   )
   const width = Math.round(w * scale)
   const height = Math.round(h * scale)
   const offsetY = Math.max(0, Math.round(Math.min((height - 270) * 0.6, height - 232 - controls * scale)))
-  return { width, height, offsetY }
+  return { width, height, offsetY, ...(controls > 0 && { touch: true }) }
 }
-export type Viewport = ReturnType<typeof viewport> & { tracking?: { feet: number; side: number } }
+export type Viewport = ReturnType<typeof viewport> & {
+  tracking?: { feet: number; side: number; normal?: number }
+}
 
 export function zoomView(
   w: number,
   h: number,
-  minWidth: number,
+  course: number | Level,
   controls: number,
-  zoom: number,
+  zoom: number | 'auto',
   side = 0,
+  dynamic = true,
 ): Viewport {
+  const minWidth = typeof course === 'number' ? course : course.mode === 'trail' ? 256 : course.width + 8
   const full = viewport(w, h, minWidth, controls)
-  if (zoom === 100) return full
-  const width = Math.round((full.width * 100) / zoom)
-  const height = Math.round((full.height * 100) / zoom)
-  const feet = Math.floor(height * (1 - controls / Math.max(1, h))) - 10
+  if (zoom === 100 || (zoom === 'auto' && !controls)) return full
+  const usable = Math.max(0.4, 1 - controls / Math.max(1, h))
+  let factor: number
+  let normal: number | undefined
+  if (zoom === 'auto') {
+    const trail = typeof course === 'number' ? course === 256 : course.mode === 'trail'
+    const tower = typeof course !== 'number' && course.mode === 'tower'
+    // Horizontal lanes need a long jump's runway. Rooms keep both walls
+    // on screen and enough height to see switches and incoming attacks.
+    const span = full.width * (1 - (2 * side) / Math.max(1, w))
+    const rise = full.height * usable
+    const target = trail
+      ? Math.min(1.35, span / 340, rise / 160)
+      : Math.min(tower ? 1.3 : 1.2, span / (minWidth + 4), rise / (tower ? 170 : 198))
+    factor = Math.max(1, target)
+    // Render the widest view once. On a long launch the camera can then
+    // reveal the surrounding scene without resizing or rebuilding it.
+    const weather = typeof course !== 'number' && (course.rules as TravelRules | undefined)?.weather
+    const wind = weather && weather.gusts?.length
+    const spring = typeof course !== 'number' && course.springs.length
+    if (dynamic && (trail || tower) && (spring || wind) && factor > 1.05) {
+      if (tower && wind) factor = Math.min(1.22, factor)
+      normal = tower && wind ? factor : Math.min(1.16, factor)
+      factor /= normal
+    }
+  } else factor = zoom / 100
+  const width = Math.round(full.width / factor)
+  const height = Math.round(full.height / factor)
+  const feet = Math.floor(height * usable) - 10
   const offsetY = Math.max(0, Math.min(Math.round((height - 270) * 0.6), feet - 224))
-  return { width, height, offsetY, tracking: { feet, side: Math.ceil((side * width) / Math.max(1, w)) + 4 } }
+  return {
+    width,
+    height,
+    offsetY,
+    tracking: { feet, side: Math.ceil((side * width) / Math.max(1, w)) + 4, normal },
+  }
 }
 
 // The camera may show only part of the course. Paint the complete room and
@@ -44,12 +81,13 @@ export function sceneryBounds(view: Viewport, roomWidth: number): Viewport {
   }
 }
 
-export function frameCamera(view: Viewport, level: Pick<Level, 'width' | 'mode' | 'goal'>, p: Point) {
+export function frameCamera(view: Viewport, level: Pick<Level, 'width' | 'mode' | 'goal'>, p: Point, lead = 1) {
   const { width, tracking, offsetY } = view
   const trail = level.mode === 'trail'
   const tower = level.mode === 'tower'
   if (!tracking) {
-    const x = trail ? Math.max(0, Math.min(level.width - width, p.x - width * 0.34)) : (level.width - width) / 2
+    const anchor = view.touch ? 0.5 - 0.16 * lead : 0.34
+    const x = trail ? Math.max(0, Math.min(level.width - width, p.x - width * anchor)) : (level.width - width) / 2
     const rise = tower ? towerOffset(view, p.y, level.goal.y) : trail ? cameraOffset(view, p.y) : offsetY
     return { x, y: -rise }
   }
@@ -89,14 +127,14 @@ export function towerOffset(view: Viewport, feet: number, summit: number) {
 
 type Bounds = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>
 
-export function overlapsHud(x: number, feet: number, box: Bounds) {
+export function overlapsHud(x: number, feet: number, box: Bounds, zoom = 1) {
   return (
     box.left < box.right &&
     box.top < box.bottom &&
-    x + 17 >= box.left &&
-    x - 17 <= box.right &&
-    feet + 5 >= box.top &&
-    feet - 34 <= box.bottom
+    x + 17 * zoom >= box.left &&
+    x - 17 * zoom <= box.right &&
+    feet + 5 * zoom >= box.top &&
+    feet - 34 * zoom <= box.bottom
   )
 }
 
@@ -143,12 +181,14 @@ export class HudClearance {
     }
   }
 
-  update(x: number, feet: number) {
+  update(x: number, feet: number, zoom = 1) {
+    x = (x - this.width / 2) * zoom + this.width / 2
+    feet = (feet - this.height / 2) * zoom + this.height / 2
     for (const [node, bounds] of this.panels) {
       // Instructions sit immediately below the main platform. Keep them
       // legible while the player's feet are safely on that platform.
       const below = node.classList.contains('bay-tip') && bounds.top >= feet - 5
-      node.classList.toggle('over-hero', !below && overlapsHud(x, feet, bounds))
+      node.classList.toggle('over-hero', !below && overlapsHud(x, feet, bounds, zoom))
     }
   }
 

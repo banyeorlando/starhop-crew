@@ -97,6 +97,12 @@ export class Hub {
         this.leaveTrip()
     }
   }
+  // Defer changes to the tracked destination until all voyage art is ready.
+  needsBay(action: string) {
+    if (action === 'rescue' || action === 'go-bay') return true
+    const q = requests[this.task]
+    return action === 'go-job' && (!!q.stops || q.target === 'crew' || q.target === 'chests')
+  }
   act(action: string, now = Date.now(), seed?: number): Destination | undefined {
     this.message = ''
     const f = this.fleet

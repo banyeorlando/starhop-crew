@@ -1,0 +1,591 @@
+/* Mobile settings stay inside the shared dialog. Keep the tab strip reachable
+   while the selected section scrolls on very short landscape screens. */
+#ui .dialog.preferences {
+  width: min(94vw, 370rem);
+  min-width: 0;
+}
+#ui .dialog.preferences:has(.phone-deck, .mixers) {
+  width: min(94vw, 430rem);
+}
+#ui .preferences .option-tabs {
+  grid-template-columns: 0.66fr 1fr 1.15fr 1.15fr;
+}
+#ui .preferences .option-tabs.in-game {
+  grid-template-columns: 0.7fr 1fr 1.15fr;
+}
+#ui .option-tabs button {
+  padding-inline: 2px;
+}
+.phone-deck {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(59px, 57rem) minmax(0, 1fr);
+  gap: max(6px, 5rem);
+  align-items: start;
+}
+.phone-deck .phone-nav {
+  display: grid;
+  gap: max(3px, 2rem);
+  align-content: start;
+}
+#ui .phone-deck .phone-grid {
+  width: 100%;
+  display: block;
+  min-width: 0;
+  padding: max(6px, 5rem);
+  background: #172749;
+  clip-path: var(--small-cut);
+}
+.phone-deck [hidden] {
+  display: none;
+}
+#ui .phone-deck .phone-controls {
+  gap: max(4px, 3rem);
+}
+#ui .phone-deck p {
+  font-size: clamp(12px, 8.5rem, 19px);
+  margin: 0;
+  color: #c0d8f7;
+}
+#ui .phone-nav button,
+.level-filters button,
+.stay {
+  position: relative;
+  clip-path: var(--small-cut);
+  background: #334c7b;
+  color: #d2e2ff;
+  box-shadow:
+    inset 0 1rem #6986b4,
+    inset 0 -2rem #1a2950;
+  padding: 3rem 4rem 4rem;
+  font-size: clamp(13px, 9rem, 20px);
+}
+#ui .phone-nav button[aria-pressed='true'],
+.level-filters button[aria-pressed='true'] {
+  color: #142342;
+  background: linear-gradient(#a2ffe4 50%, #62e2ce 50%);
+  box-shadow: inset 0 -2rem #2793a2;
+}
+#ui .phone-nav button:is(:hover, :focus-visible),
+.level-filters button:is(:focus-visible, :hover),
+.stay:is(:hover, :focus-visible) {
+  filter: brightness(1.22);
+  outline: none;
+}
+[data-update] .phone-nav i {
+  width: 6px;
+  height: 6px;
+  background: var(--honey);
+  position: absolute;
+  right: 4px;
+  top: 5px;
+}
+#ui .preferences .phone-deck button {
+  min-width: 0;
+  min-height: 24rem;
+  font-size: clamp(13px, 9.5rem, 21px);
+}
+.phone-deck .touch-picker {
+  grid-template-columns: 1.1fr 0.95fr 0.95fr 1.12fr;
+}
+.phone-deck b {
+  font-weight: 400;
+  text-align: center;
+  font-size: clamp(12px, 9rem, 21px);
+}
+#ui .phone-deck .arrange {
+  background: #19706e;
+  color: #d5fff5;
+  box-shadow:
+    inset 0 1rem #52b7b8,
+    inset 0 -2rem #114352;
+}
+.arrange small {
+  font-size: 0.9em;
+  color: #adfbe4;
+}
+.arrange .icon {
+  width: 12rem;
+  height: 12rem;
+}
+.phone-deck .zoom-options {
+  grid-template-columns: 1.1fr 1fr 1fr 1fr;
+}
+.phone-deck .triple {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.phone-deck .phone-switches button {
+  gap: max(4px, 4rem);
+}
+.phone-deck .phone-switches button[aria-pressed='true'] {
+  background: #245f76;
+}
+.phone-deck .phone-switches button[aria-pressed='false'] span {
+  color: #d4dff7;
+}
+.phone-deck .offline-panel:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+  align-items: center;
+  gap: 8rem;
+}
+.phone-deck #installation {
+  background: #223963;
+}
+#ui .performance-settings .touch-picker {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#ui .performance-settings .touch-picker button {
+  padding-inline: 1px;
+  min-width: 0;
+}
+#ui .performance-settings .frame-health {
+  font-size: clamp(12px, 8rem, 18px);
+  color: #83f3e9;
+}
+@media (max-aspect-ratio: 1/1) {
+  .phone-deck {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .phone-deck .phone-nav {
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+  .phone-deck .offline-panel:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #ui .preferences .phone-deck .phone-controls {
+    gap: 9px;
+  }
+  #ui .preferences .phone-deck button {
+    min-height: 44px;
+  }
+  #ui .preferences .phone-deck p {
+    font-size: max(14px, 9rem);
+    line-height: 1.5;
+  }
+}
+[data-mobile] #ui .preferences {
+  padding-inline: clamp(7px, 9rem, 20px);
+  gap: max(4px, 3rem);
+}
+[data-mobile] #ui .preferences .option-tabs button {
+  font-size: clamp(12px, 9.5rem, 20px);
+  min-height: clamp(36px, 10dvh, 48px);
+}
+[data-mobile] #ui .preferences .phone-deck button,
+[data-mobile] #ui .preferences .mixers button {
+  min-height: clamp(36px, 10.5dvh, 50px);
+  font-size: clamp(13px, 9.9rem, 22px);
+  padding-block: 3px 5px;
+}
+[data-mobile] #ui .preferences .mixers input {
+  height: 36px;
+  touch-action: pan-y;
+}
+[data-mobile] #ui .dialog.preferences {
+  max-height: calc(100dvh - var(--safe-bottom) - var(--safe-top) - 8px);
+  padding-block: max(8px, 5rem);
+}
+[data-mobile] #ui .preferences h2 {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  margin: 0;
+}
+[data-mobile] #ui .preferences .option-body {
+  flex-shrink: 1;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+}
+[data-mobile] #ui .preferences .option-body > * {
+  flex-shrink: 0;
+}
+@media (max-width: 380px) {
+  [data-mobile] #ui .preferences .phone-deck button {
+    font-size: 12px;
+    padding-inline: 2px;
+    gap: 3px;
+  }
+  .phone-deck .phone-switches.triple {
+    gap: 3px;
+  }
+  [data-mobile] #ui .preferences .option-tabs button {
+    font-size: 12px;
+  }
+}
+.level-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3rem;
+  width: 100%;
+}
+.level-filters button {
+  font-size: 8rem;
+  padding: 3rem;
+  min-height: 16rem;
+}
+.levels-dialog .no-levels {
+  padding: 32rem 0;
+  text-align: center;
+}
+.swipe-note {
+  display: none;
+}
+#ui .preview-dialog {
+  width: min(92vw, 308rem);
+  gap: 6rem;
+  padding: 12rem;
+}
+.preview-dialog h2 {
+  max-width: calc(100% - 62px);
+  text-align: center;
+}
+.level-plan {
+  width: 100%;
+  height: clamp(64px, 27dvh, 225px);
+  padding: 4rem;
+  clip-path: var(--small-cut);
+  background: #101e40;
+}
+.preview-dialog p {
+  text-align: center;
+}
+#ui .result-delta {
+  color: #9bf9d9;
+}
+.stay {
+  min-height: 32px;
+  font-size: max(13px, 8rem);
+  gap: 4px;
+}
+.resume-count {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%);
+  z-index: 9;
+  pointer-events: none;
+}
+.resume-count strong {
+  display: grid;
+  place-content: center;
+  color: #ffe677;
+  font-size: clamp(32px, 30rem, 78px);
+  text-shadow: 0 3px #0e234b;
+  background: #182a53eb;
+  clip-path: var(--cut);
+  border: 2px solid #729add;
+  width: clamp(58px, 45rem, 116px);
+  aspect-ratio: 1;
+}
+.resume-count button {
+  pointer-events: auto;
+  padding: 5px 13px;
+  min-height: 40px;
+  line-height: 1;
+  background: #132950dc;
+  color: white;
+  clip-path: var(--small-cut);
+  font-size: clamp(13px, 10rem, 24px);
+}
+[data-mobile] #ui .dialog > :is(.dialog-close, .pause-phone) {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  top: 4px;
+}
+[data-mobile] #ui .dialog > .dialog-close {
+  right: 5px;
+}
+[data-mobile] #ui .dialog > .pause-phone {
+  left: 5px;
+}
+[data-mobile] #ui .dialog > :is(.dialog-close, .pause-phone) .icon {
+  width: 20px;
+  height: 20px;
+}
+[data-mobile] #ui .dialog > h2 {
+  min-height: 33px;
+  display: grid;
+  align-items: center;
+}
+[data-mobile] #ui .levels-dialog .choice {
+  min-height: 44px;
+  height: max(30rem, 44px);
+}
+[data-mobile] #ui .levels-dialog .tile-title {
+  font-size: clamp(11px, 9.6rem, 18px);
+}
+[data-mobile] #ui .levels-dialog .chapter-tabs button,
+[data-mobile] #ui .levels-dialog .level-filters button {
+  min-height: 36px;
+  font-size: clamp(12px, 9.5rem, 19px);
+}
+[data-mobile] #ui .levels-dialog .chapter-tabs span {
+  font-size: clamp(11px, 8.5rem, 17px);
+}
+[data-mobile] #ui .dialog.levels-dialog {
+  width: min(94vw, 427rem);
+  min-width: 0;
+  padding-inline: 8px;
+}
+[data-mobile] #ui .levels-dialog .swipe-note {
+  display: block;
+  font-size: 12px;
+  color: #89e5dd;
+}
+[data-mobile] #ui .levels-dialog .level-footer {
+  font-size: clamp(12px, 9rem, 20px);
+}
+[data-mobile] #ui .levels-dialog .choices {
+  touch-action: pan-y;
+}
+[data-mobile] #ui .quick-play {
+  min-height: 40px;
+  white-space: nowrap;
+  max-width: 92vw;
+}
+[data-mobile] #ui .dialog .extras .square {
+  height: 44px;
+  width: 44px;
+  min-width: 44px;
+}
+[data-mobile] #ui .reel-dialog > .button:not(.square) {
+  min-height: 40px;
+}
+[data-mobile] #ui .dialog .extras {
+  flex-wrap: wrap;
+}
+[data-mobile] #ui .dialog .extras .tools {
+  flex-wrap: nowrap;
+}
+[data-mobile] #ui .dialog .result p {
+  font-size: clamp(13px, 9rem, 21px);
+}
+[data-mobile] #ui .dialog .button.primary {
+  min-height: 44px;
+}
+[data-mobile] #ui .mode-card {
+  min-height: 48px;
+}
+[data-mobile] #ui .home .launchpad .button {
+  min-height: 44px;
+}
+[data-mobile] #ui .tools .square[data-action='pause'] {
+  width: 44px;
+  height: 44px;
+}
+@media (orientation: landscape) {
+  [data-mobile] #ui .levels-dialog .levelbar {
+    padding-inline: 6px;
+  }
+  [data-mobile] #ui .levels-dialog .choice {
+    min-height: 42px;
+  }
+  [data-mobile] #ui .levels-dialog:not(:has(.no-levels)) .brief {
+    display: none;
+  }
+  [data-mobile] #ui .levels-dialog .swipe-note {
+    display: none;
+  }
+  [data-mobile] #ui .levels-dialog .level-footer:empty {
+    display: none;
+  }
+  [data-mobile] #ui .levels-dialog .levelbar .tally {
+    padding-right: 40px;
+  }
+  [data-mobile] #ui .dialog.levels-dialog {
+    padding-block: 4px 7px;
+    gap: 3px;
+  }
+}
+@media (max-width: 480px) {
+  [data-mobile] #ui .dialog.levels-dialog .chapter {
+    grid-template-columns: 31px repeat(3, minmax(0, 1fr));
+    gap: 3px;
+  }
+  [data-mobile] #ui .levels-dialog .choice {
+    min-height: 52px;
+  }
+  [data-mobile] #ui .levels-dialog .tile-title {
+    font-size: clamp(11px, 3.1vw, 14px);
+    gap: 2px;
+  }
+  [data-mobile] #ui .levels-dialog .chapter-tabs button {
+    flex-direction: column;
+    gap: 3px;
+    min-height: 44px;
+  }
+}
+[data-compacthud]
+  #ui
+  :is(
+    .time:not(.crown-time),
+    .tools:has([data-action='pause']) :is([data-action='sound'], [data-action='full']),
+    .trial-chip:not(.sea-charge):not(button)
+  ) {
+  display: none;
+}
+[data-compacthud] #ui .stage-name:not(.bay-objective) b {
+  display: none;
+}
+[data-largemission] #ui .stage-name #mission {
+  font-size: clamp(14px, 11rem, 24px);
+  line-height: 1.22;
+}
+[data-largelife] #ui .hud .lives .icon {
+  width: max(14px, 11rem);
+  height: max(14px, 11rem);
+}
+[data-largefruit] #ui .hud .count {
+  font-size: max(15px, 11rem);
+}
+[data-largefruit] #ui .hud .count i {
+  height: max(26px, 24rem);
+  width: max(26px, 24rem);
+}
+[data-largefruit] #ui .hud .count small {
+  font-size: max(11px, 8.4rem);
+}
+
+#ui .asset-panel {
+  width: min(90vw, 315rem);
+  padding: max(18px, 14rem);
+  text-align: center;
+}
+.asset-panel progress {
+  accent-color: #8efae7;
+  width: 80%;
+  height: 18px;
+}
+#ui .asset-panel p {
+  font-size: max(14px, 10rem);
+}
+
+/* The fleet header shares a row with the close and pause settings buttons. */
+[data-mobile] #ui .fleet-panel .fleet-head {
+  min-height: 44px;
+  padding-right: max(46px, 23rem);
+  flex-wrap: wrap;
+}
+[data-mobile] #ui .fleet-panel:has(.pause-phone) .fleet-head {
+  padding-left: max(46px, 23rem);
+}
+[data-mobile] #ui .fleet-panel {
+  background: linear-gradient(
+    #334f86 0 max(52px, 26rem),
+    #172349 max(52px, 26rem) max(54px, 27rem),
+    #253661 max(54px, 27rem),
+    #1f2d56
+  );
+}
+.touch-readout:not(:empty) {
+  width: max-content;
+  max-width: 92vw;
+}
+.level-switch {
+  display: contents;
+}
+@media (orientation: landscape) {
+  .levels-dialog .level-switch {
+    display: grid;
+    width: 100%;
+    grid-template-columns: 1.14fr 1fr;
+    align-items: stretch;
+    gap: 5rem;
+  }
+  .levels-dialog .level-filters {
+    gap: 2rem;
+    padding: 2rem;
+    background: #141c3b;
+    clip-path: var(--small-cut);
+  }
+  .levels-dialog .level-filters button {
+    padding-inline: 1px;
+  }
+  #ui .levels-dialog .chapter-tabs button {
+    gap: 2rem;
+  }
+  [data-mobile] #ui .levels-dialog .choice {
+    height: clamp(44px, 12dvh, 73px);
+  }
+  [data-mobile] #ui .levels-dialog .choices {
+    gap: 3px;
+  }
+  [data-mobile] #ui .levels-dialog .levelbar {
+    padding-right: 0;
+  }
+  [data-mobile] #ui .levels-dialog .levelbar .tally {
+    padding-right: 8px;
+  }
+}
+@media (orientation: landscape) and (max-height: 346px) {
+  [data-mobile] #ui .levels-dialog .level-switch .chapter-tabs span {
+    display: none;
+  }
+  [data-mobile] #ui .levels-dialog .level-switch {
+    grid-template-columns: 0.77fr 1fr;
+  }
+  [data-mobile] #ui .levels-dialog .levelbar .tally {
+    padding-right: 44px;
+  }
+}
+@media (orientation: landscape) and (max-height: 305px) {
+  [data-mobile] #ui .home:has(.launchpad) h1 img {
+    width: 145rem;
+  }
+  [data-mobile] #ui .home:has(.launchpad) {
+    padding-bottom: max(26rem, var(--safe-bottom));
+  }
+  [data-mobile] #ui .quick-play {
+    min-height: 34px;
+  }
+}
+
+@media (max-width: 500px) {
+  [data-mobile] #ui:has(.hud) > .tools {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+  }
+  [data-mobile] #ui:has(.tools button:nth-child(3)) :is(.crown-time, .duo-clock) {
+    top: calc(var(--tool-top) + 2 * (var(--tool-height) + var(--tool-gap)));
+  }
+  [data-mobile] #ui .stage-name {
+    max-width: calc(100vw - 214px);
+    min-width: 0;
+  }
+}
+@media (max-width: 350px) {
+  [data-mobile] #ui .stage-name {
+    left: calc(50% - 9px);
+    max-width: calc(100vw - 200px);
+  }
+  [data-mobile] #ui .stage-name #mission {
+    font-size: 12px;
+  }
+}
+
+#ui[data-lesson='move'] .touch .arrows button,
+#ui:is([data-lesson='jump'], [data-lesson='again']) .touch [data-pad='jump'] {
+  border-color: #ffffce;
+  filter: drop-shadow(0 0 3px #ffcb21) brightness(1.2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #ui[data-lesson='move'] .touch .arrows button,
+  #ui:is([data-lesson='jump'], [data-lesson='again']) .touch [data-pad='jump'] {
+    animation: lesson-light 0.88s ease-in-out infinite alternate;
+  }
+}
+@keyframes lesson-light {
+  to {
+    filter: drop-shadow(0 0 5px #ffed78) brightness(1.42);
+  }
+}
