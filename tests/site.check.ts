@@ -12,22 +12,23 @@ function simulate() {
   const handlers = new Map<string, Handler>()
   const saved = new Map<string, Response>()
   const deleted: string[] = []
+  const previous = new Map<string, Response>()
+  const network: string[] = []
+  const progress: { done: number; total: number }[] = []
+  const blocked = new Set<string>()
+  const corrupt = new Set<string>()
   const flags = { online: true, claimed: false, activate: false }
   const prefix = 'starhop-crew:' + root + ':'
   const get = async (req: RequestLike | string) => {
     if (!flags.online) throw Error('offline')
-    const url = typeof req === 'string' ? req : req.url
-    return new Response(url.endsWith('.mp3') ? '123456789' : url)
+    const url = (typeof req === 'string' ? req : req.url).split('?')[0]
+    network.push(url)
+    if (blocked.has(url)) return new Response('unavailable', { status: 503 })
+    if (corrupt.has(url)) return new Response('old version')
+    return new Response(readFileSync('dist/' + decodeURIComponent(url.slice(root.length))))
   }
   let cacheName = ''
   const cache = {
-    async addAll(requests: (RequestLike | string)[]) {
-      const contents = await Promise.all(requests.map(get))
-      contents.forEach((res, i) => {
-        const r = requests[i]
-        saved.set(typeof r === 'string' ? r : r.url, res)
-      })
-    },
     async match(url: string) {
       return saved.get(url)?.clone()
     },
@@ -41,6 +42,9 @@ function simulate() {
       registration: { scope: root },
       addEventListener: (name: string, fn: Handler) => handlers.set(name, fn),
       clients: {
+        matchAll: async () => [
+          { url: root, postMessage: (msg: { done: number; total: number }) => progress.push(msg) },
+        ],
         claim: async () => {
           flags.claimed = true
         },
@@ -51,6 +55,8 @@ function simulate() {
     },
     caches: {
       open: async (name: string) => {
+        if (name === prefix + 'old') return { match: async (url: string) => previous.get(url)?.clone() }
+        assert.ok(name.startsWith(prefix))
         cacheName = name
         return cache
       },
@@ -58,6 +64,10 @@ function simulate() {
       delete: async (name: string) => deleted.push(name),
     },
     URL,
+    crypto: globalThis.crypto,
+    setTimeout,
+    clearTimeout,
+    AbortController,
     Response,
     Headers,
     Request,
@@ -79,7 +89,7 @@ function simulate() {
     handlers.get('fetch')!({ request, respondWith: (p: Promise<Response>) => (result = p) })
     return result
   }
-  return { emit, request, saved, deleted, flags, prefix }
+  return { emit, request, saved, deleted, flags, prefix, previous, network, blocked, corrupt, progress }
 }
 
 test('网页使用相对路径，首屏、工坊、授权、图标及资源都可在项目子路径下离线打开', async () => {
@@ -114,7 +124,7 @@ test('网页使用相对路径，首屏、工坊、授权、图标及资源都�
     ['?source=phone', 'index.html'],
     ['workshop.html?x=2', 'workshop.html'],
   ]) {
-    assert.equal(await (await s.request(page))?.text(), root + expected)
+    assert.equal(await (await s.request(page))?.text(), read(expected))
   }
   for (const url of [
     '/another-site/',
@@ -148,6 +158,7 @@ test('手机浏览器离线播放音频时仍能分段读取和拖动', async ()
   await s.emit('install')
   s.flags.online = false
   const mp3 = 'assets/original/audio/cues.mp3'
+  s.saved.set(root + mp3, new Response('123456789'))
   for (const [range, content] of [
     ['bytes=2-4', '345'],
     ['bytes=6-', '789'],
@@ -162,4 +173,51 @@ test('手机浏览器离线播放音频时仍能分段读取和拖动', async ()
   }
   assert.equal((await s.request(mp3, 'GET', 'bytes=75-81'))?.status, 416)
   assert.equal(await (await s.request(mp3))?.text(), '123456789')
+})
+
+test('更新只下载变更文件，逐个校验内容且通知当前游戏页面进度', async () => {
+  const old = simulate()
+  await old.emit('install')
+  const next = simulate()
+  for (const [key, resp] of old.saved) next.previous.set(key, resp)
+  next.previous.set(root + 'index.html', new Response('旧首页'))
+  next.previous.delete(root + 'workshop.html')
+  await next.emit('install')
+  assert.deepEqual(next.network.sort(), [root + 'index.html', root + 'workshop.html'])
+  assert.equal(next.saved.size, old.saved.size)
+  assert.equal(await next.previous.get(root + 'index.html')?.text(), '旧首页')
+  assert.equal(await next.saved.get(root + 'index.html')?.text(), read('index.html'))
+  assert.equal(next.progress.at(-1)?.done, old.saved.size)
+  assert.equal(next.progress.at(-1)?.total, old.saved.size)
+})
+
+test('下载中断不会接管旧游戏，再次安装只补齐缺失文件，旧内容即便返回 200 也不能混入', async () => {
+  const s = simulate()
+  const url = root + 'workshop.html'
+  s.blocked.add(url)
+  await assert.rejects(s.emit('install')!)
+  assert.equal(s.flags.claimed, false)
+  assert.equal(s.deleted.length, 0)
+  assert.ok(!s.saved.has(url))
+  assert.ok(s.saved.size > 0)
+  s.blocked.clear()
+  s.corrupt.add(url)
+  await assert.rejects(s.emit('install')!)
+  s.corrupt.clear()
+  s.network.length = 0
+  await s.emit('install')
+  assert.deepEqual(s.network, [url])
+  assert.equal(await s.saved.get(url)?.text(), read('workshop.html'))
+})
+
+test('独立的联网入口可为旧缓存加载当前版本，断网仍回到同一个游戏', async () => {
+  assert.equal(read('play.html'), read('index.html'))
+  const s = simulate()
+  await s.emit('install')
+  s.network.length = 0
+  const online = await s.request('play.html')
+  assert.equal(await online?.text(), read('index.html'))
+  assert.deepEqual(s.network, [root + 'play.html'])
+  s.flags.online = false
+  assert.equal(await (await s.request('play.html'))?.text(), read('index.html'))
 })

@@ -24,15 +24,22 @@ export function publishSite(files: string[]) {
     mkdirSync(dirname('dist/' + file), { recursive: true })
     copyFileSync('public/' + file, 'dist/' + file)
   }
+  // The update link stays reachable from versions that cache the home URL.
+  copyFileSync('dist/index.html', 'dist/play.html')
   const app = readdirSync('dist/app')
     .filter((f) => /\.(js|css|woff2?)$/.test(f))
     .map((f) => 'app/' + f)
   const urls = ['index.html', 'workshop.html', ...files, ...app].sort()
   const worker = readFileSync('tools/worker.js', 'utf8')
   const hash = createHash('sha256').update(worker)
-  for (const url of urls) hash.update(url).update(readFileSync('dist/' + url))
+  const manifest: Record<string, string> = {}
+  for (const url of urls) {
+    const data = readFileSync('dist/' + url)
+    hash.update(url).update(data)
+    manifest[url] = createHash('sha256').update(data).digest('hex')
+  }
   const version = hash.digest('hex').slice(0, 16)
-  const source = worker.replace('__VERSION__', version).replace('__PRECACHE__', JSON.stringify(urls))
+  const source = worker.replace('__VERSION__', version).replace('__PRECACHE__', JSON.stringify(manifest))
   writeFileSync('dist/sw.js', source)
   console.log('Offline cache ' + version + ' · ' + urls.length + ' files')
 }
