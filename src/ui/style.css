@@ -150,6 +150,34 @@ p {
 .loading img {
   width: 198rem;
 }
+.load-retry,
+.loading p {
+  padding: 5rem 10rem;
+  color: #fff7cf;
+  background: var(--ink);
+  clip-path: var(--cut);
+  font-size: max(14px, 9rem);
+}
+.load-retry {
+  position: absolute;
+  top: 80%;
+  text-decoration: none;
+  animation: slow-load 10s step-end;
+}
+@keyframes slow-load {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+.interrupted .load-retry {
+  position: static;
+  animation: none;
+  background: var(--honey);
+  color: var(--ink);
+}
 progress {
   width: 100rem;
   height: 7rem;
@@ -643,51 +671,6 @@ kbd {
 .tip kbd {
   text-shadow: none;
 }
-.touch {
-  position: absolute;
-  inset: auto max(12rem, env(safe-area-inset-right)) max(10rem, env(safe-area-inset-bottom))
-    max(12rem, env(safe-area-inset-left));
-  pointer-events: none;
-  display: none;
-  gap: 7rem;
-}
-.touch button {
-  pointer-events: auto;
-  width: 36rem;
-  height: 35rem;
-  background: #1a295ac9;
-  clip-path: var(--cut);
-  border: 1.5rem solid #ffffffa3;
-  touch-action: none;
-}
-.touch button:last-child {
-  margin-left: auto;
-  background: #df842af5;
-}
-.touch .icon {
-  width: 17rem;
-  height: 17rem;
-}
-.touch button:active {
-  background: #86c548e6;
-}
-.guide .touch-help {
-  display: none;
-}
-@media (any-pointer: coarse), (max-width: 510px), (max-height: 460px) {
-  .guide .touch-help {
-    display: flex;
-  }
-  .guide .key-help {
-    display: none;
-  }
-  .touch {
-    display: flex;
-  }
-  .tip {
-    bottom: 17rem;
-  }
-}
 @media (max-aspect-ratio: 4/3) {
   .time {
     display: none;
@@ -724,13 +707,6 @@ kbd {
   .hud {
     flex-direction: column;
     align-items: flex-start;
-  }
-  .touch {
-    bottom: max(23rem, env(safe-area-inset-bottom));
-  }
-  .touch button {
-    width: 42rem;
-    height: 42rem;
   }
   .tip {
     top: max(62rem, calc(env(safe-area-inset-top) + 48rem));
@@ -807,15 +783,6 @@ kbd {
   max-width: 163rem;
   line-height: 1.3;
   color: #ffeb93;
-}
-.touch [data-pad='drop'] {
-  margin-left: auto;
-}
-.touch [data-pad='drop'] svg {
-  transform: rotate(180deg);
-}
-.touch button[data-pad='jump'] {
-  margin-left: 0;
 }
 @media (max-height: 460px) and (max-aspect-ratio: 3/2) {
   .tip {

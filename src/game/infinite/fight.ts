@@ -124,7 +124,7 @@ export class Fight {
     const won = r.status === 'finished'
     const fruit = r.collected.size
     const full = fruit === r.level.fruitSpots.length
-    const quick = r.elapsed <= this.par
+    const quick = r.clockTime <= this.par
     const boss = r.level.mode === 'boss'
     const extra =
       bounty === 'elite'
@@ -138,7 +138,7 @@ export class Fight {
       ? bonus.score +
         100 +
         fruit * 10 +
-        Math.max(0, this.par - Math.ceil(r.elapsed)) * 5 +
+        Math.max(0, this.par - Math.ceil(r.clockTime)) * 5 +
         (hits ? 0 : 100 + p.perfectBonus) +
         (full ? 100 : 0) +
         (boss ? 200 : 0) +

@@ -373,17 +373,6 @@
 .sea-charge.on {
   color: #fff497;
 }
-.fight-touch button:nth-child(4) {
-  margin-left: auto;
-  color: var(--sky);
-  font-size: 9rem;
-}
-.fight-touch button.empty {
-  opacity: 0.45;
-}
-.fight-touch button:last-child {
-  margin-left: 0;
-}
 @media (max-aspect-ratio: 3/2) {
   .sea-hud {
     align-items: flex-start;
@@ -580,25 +569,6 @@
     top: 77rem;
   }
 }
-@media (any-pointer: coarse), (max-width: 510px), (max-height: 460px) {
-  .fight-touch {
-    gap: 4rem;
-  }
-  .sea-hud ~ .tip {
-    top: auto;
-    bottom: max(57rem, calc(env(safe-area-inset-bottom) + 45rem));
-    max-width: 88%;
-    text-align: center;
-    white-space: normal;
-  }
-}
-@media (max-aspect-ratio: 1/1) {
-  .sea-hud ~ .tip {
-    bottom: auto;
-    top: 77rem;
-  }
-}
-
 .visitor,
 .contracts {
   display: grid;

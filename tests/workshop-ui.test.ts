@@ -92,3 +92,11 @@ test('所有已存在物件能展示检查面板，验证结果明确区分真�
   assert.match(ui.verification([], undefined, incidents), /受伤/)
   assert.match(ui.help(), /判定/)
 })
+
+test('工坊试玩与主游戏使用相同的触控布局，录像回放隐藏按键', () => {
+  const controls = ui.previewControls(false, false)
+  for (const key of ['left', 'right', 'drop', 'jump']) assert.ok(controls.includes('data-pad="' + key + '"'))
+  assert.ok(controls.includes('class="arrows"'))
+  assert.equal(ui.previewControls(true, false), '')
+  assert.equal(ui.previewControls(false, true), '')
+})

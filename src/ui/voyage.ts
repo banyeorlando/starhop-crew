@@ -1,3 +1,4 @@
+import { touchControls, touching } from './touch.ts'
 import { asset } from '../art/resources.ts'
 import { objects, type BayObject } from '../art/bay/frames.ts'
 import { byId, rooms, type BayRoom, type BayWorld } from '../game/bay/index.ts'
@@ -208,17 +209,12 @@ function manual() {
 function hud(v: Voyage, pilot?: PilotBar) {
   const { world: w, crew } = v
   const r = w.run
-  const p = (id: string, symbol: string, title: string) =>
-    `<button data-pad="${id}" aria-label="${title}">${symbol}</button>`
   const actions = pilot
     ? `<div class="watch pilot-controls">
    ${pilot.total === 1 ? mini('prev', '从头开始') : mini('itinerary', '地点') + mini('prev', '上段') + '<span id="step-indicator">' + (pilot.index + 1) + '/' + pilot.total + '</span>' + mini('next', '下段')}
    <span id="pilot-action"></span>${mini('speed', pilot.speed + '×')}${mini('hold', pilot.done ? '重播' : pilot.paused ? '播放' : '暂停')}${mini('back', '退出')}</div>`
     : `<div class="bay-keys"><span><kbd>Q</kbd>换人</span><span><kbd>X</kbd>技能</span><span><kbd>C</kbd>回声</span>${w.trial ? '<span><kbd>R</kbd>重试</span>' : '<span><kbd>E</kbd>互动</span><span><kbd>Tab</kbd>海图</span>'}</div>
- <div class="touch voyage-touch">
-   <div class="movement">${p('left', icon('back'), '左移')}${p('right', icon('right'), '右移')}${p('drop', icon('jump'), '下穿')}</div>
-   <div class="art-buttons">${p('echo', '回声', '回声')}${p('swap', icon('swap'), '换人')}${p('skill', '技能', '技能')}${w.trial ? '<button data-action="retry" aria-label="重试">' + icon('restart') + '</button>' : p('interact', '互动', '互动')}${p('jump', icon('jump'), '跳跃')}</div>
- </div>`
+ ${touchControls(w.trial ? 'trial' : 'voyage')}`
   return `<div class="hud bay-hud"><div class="lives" id="hearts">${heartRow(r.hearts, 3)}</div>
  <div class="count"><i style="background-image:url('${asset('art/fruit/' + r.level.fruit + '.png')}')"></i>
  <span id="fruit-count">${r.collected.size}</span><small> / ${r.level.fruitSpots.length}</small></div></div>
@@ -349,7 +345,7 @@ export class BayHud {
     const hint = voyageHint(v, ready, pilot?.done ?? false)
     if (this.previousTip !== hint) {
       this.previousTip = hint
-      node('.bay-tip').innerHTML = withKeys(hint, this.settings)
+      node('.bay-tip').innerHTML = withKeys(hint, this.settings, touching())
     }
     if (!pilot) {
       if (!w.trial) node('[data-pad="interact"]').classList.toggle('usable', !!w.prompt)

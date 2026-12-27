@@ -1,3 +1,4 @@
+import { touchControls } from './touch.ts'
 import { asset } from '../art/resources.ts'
 import { info, levels, modes, modeNames, numberInMode } from '../game/levels.ts'
 import type { Guide } from '../game/guide.ts'
@@ -322,7 +323,7 @@ export function battleView(fight: Fight, muted: boolean, fullscreen: boolean, gu
       ? `<div class="watch pilot-controls"><strong>通关示范</strong><span id="guide-act"></span>${small('speed', guide.speed + '×')}${small('hold', guide.paused ? '播放' : '暂停')}${small('back', '返回')}</div>`
       : `
  <div class="trial-chip sea-charge"><kbd>X</kbd> 星盾 <span id="energy"></span></div>
- <div class="touch fight-touch">${(['left', 'right', 'drop', 'skill', 'jump'] as const).map((k, i) => `<button data-pad="${k}" aria-label="${['左移', '右移', '下穿', '星盾', '跳跃'][i]}">${k === 'skill' ? '星盾' : icon(k === 'left' ? 'back' : k === 'right' ? 'right' : 'jump')}</button>`).join('')}</div>
+ ${touchControls('fight')}
  <output class="tip"></output>`)
   )
 }

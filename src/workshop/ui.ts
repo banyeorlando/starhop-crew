@@ -1,3 +1,4 @@
+import { touchControls } from '../ui/touch.ts'
 import { icon, type Icon } from '../ui/icons.ts'
 import { secondsText } from '../game/profile.ts'
 import {
@@ -57,6 +58,10 @@ export function mark(name: Glyph) {
 export function button(key: string, text: string, glyph?: Glyph, classes = '', label = text, disabled = false) {
   return `<button type="button" data-act="${key}" class="btn ${classes}" title="${label}" aria-label="${label}" ${disabled ? 'disabled' : ''}>
     ${glyph ? mark(glyph) : ''}${text ? `<span>${text}</span>` : ''}</button>`
+}
+
+export function previewControls(replay: boolean, paused: boolean) {
+  return replay || paused ? '' : touchControls('classic')
 }
 
 export function shell(offline = portable) {

@@ -1,3 +1,4 @@
+import { touchControls } from './touch.ts'
 import { asset, portable } from '../art/resources.ts'
 import { heroes } from '../game/heroes.ts'
 import {
@@ -20,6 +21,7 @@ import { type Profile, clock, earned, resume, totals, TRAIL_STARS } from '../gam
 import { icon, type Icon } from './icons.ts'
 
 export type Screen =
+  | 'sync'
   | 'home'
   | 'heroes'
   | 'honors'
@@ -37,6 +39,8 @@ export interface Model {
   index: number
   run?: Run
   fullscreen: boolean
+  southpaw?: boolean
+  temporary?: boolean
   reward?: Mode
   cinema?: { last: boolean; best: boolean; racing: boolean; saved: boolean }
   exercise?: boolean
@@ -94,6 +98,7 @@ function home(profile: Profile) {
       </div>
       <button class="quick-play" data-action="start">${icon(profile.trial ? 'crown' : 'play')}${text}</button>
     </div>
+    <button class="phone-link" data-action="phone">${icon('phone')}手机畅玩</button>
     <button class="how" data-action="help">${icon('gamepad')}操作说明</button>
     <a class="workshop-link" href="${portable ? 'STARHOP-WORKSHOP.html' : 'workshop.html'}" target="_blank" rel="noopener">${icon('workshop')}关卡工坊</a>`
 }
@@ -258,7 +263,7 @@ export function mission(r: Run): [string, number] {
       return ['清场 ' + cleared + '/' + r.enemies.length, cleared / r.enemies.length]
     }
     case 'survive':
-      return ['生存 ' + Math.ceil(l.duration - r.elapsed) + ' 秒', r.elapsed / l.duration]
+      return ['生存 ' + Math.ceil(l.duration - r.clockTime) + ' 秒', r.elapsed / l.duration]
     case 'boss': {
       const boss = r.enemies[0]
       const hint = boss.guarded ? '护盾' : boss.stunnedUntil > r.elapsed ? '受击' : '快踩'
@@ -267,15 +272,16 @@ export function mission(r: Run): [string, number] {
   }
 }
 
-function help() {
+function help(southpaw = false) {
   return modal(
     '操作说明',
     `<div class="guide">
-    <p class="touch-help">左侧控制方向，右侧跳跃</p>
+    <p class="touch-help">${southpaw ? '右侧移动，左侧跳跃' : '左侧移动，右侧跳跃'}</p>
+    <p class="touch-help">按住方向键滑动换向，建议横屏</p>
     <p class="key-help"><kbd>A</kbd><kbd>D</kbd> 或 <kbd>←</kbd><kbd>→</kbd><span>左右移动</span></p>
     <p class="key-help"><kbd>空格</kbd> 或 <kbd>W</kbd><span>跳跃</span></p>
     <p>空中再跳一次<span>二段跳</span></p>
-    <p class="touch-help">按下箭头可穿过浮台</p>
+    <p class="touch-help">点 ↑ 跳跃，点 ↓ 下穿浮台</p>
     <p class="key-help"><kbd>S</kbd> 或 <kbd>↓</kbd><span>下穿浮台</span></p>
     <p class="key-help"><kbd>Esc</kbd> 暂停　<kbd>R</kbd><span>重新挑战</span></p>
     <p class="key-help"><kbd>Q</kbd> 换人　<kbd>X</kbd> 技能<span><kbd>C</kbd> 回声　<kbd>E</kbd> 互动</span></p>
@@ -304,12 +310,7 @@ function hud(run: Run, index: number, demo = false, model?: Model) {
       <button data-action="hold">${review?.paused ? '播放' : '暂停'}</button><button data-action="seek-right" aria-label="前进两秒">+2s</button>
       <button data-action="speed" aria-label="示范速度">${review?.speed ?? 1}×</button>
       <button data-action="practice">接管练习</button><button data-action="back">返回 ${icon('back')}</button></div></div>`
-        : `<div class="touch">
-      <button aria-label="左移" data-pad="left">${icon('back')}</button>
-      <button aria-label="右移" data-pad="right">${icon('right')}</button>
-      <button aria-label="下穿浮台" data-pad="drop">${icon('jump')}</button>
-      <button aria-label="跳跃" data-pad="jump">${icon('jump')}</button>
-    </div><output class="tip"></output>
+        : `${touchControls('classic')}<output class="tip"></output>
     ${
       model?.exercise
         ? '<button class="trial-chip" data-action="return-tape">分段练习 · 返回录像</button>'
@@ -370,6 +371,7 @@ function results(won: boolean, model: Model) {
       <div class="stats"><span class="${fruit === total ? 'done' : ''}">水果 ${fruit}/${total}</span>
       <span class="${run.hearts === run.maxHearts ? 'done' : ''}">${run.hearts === run.maxHearts ? '全程无伤' : '受伤 ' + (run.maxHearts - run.hearts) + ' 次'}</span></div>
       ${won ? '<p class="best">用时 ' + clock(run.elapsed, true) + '　最佳 ' + clock(best, true) + '</p>' : ''}
+      ${model.temporary ? '<p class="save-warning">进度仅在本页保留，请检查存储空间。</p>' : ''}
       ${reward ? '<div class="unlocked">解锁新尾迹 · ' + info[reward].trail + '</div>' : ''}
       ${won && last ? '<p class="best">' + info[mode].name + '　' + progress.cleared + ' / ' + progress.count + '</p>' : ''}
     </div>${primary}
@@ -384,6 +386,11 @@ export function screen(name: Screen, model: Model) {
   const { profile, fullscreen, index, run } = model
   const bar = `<div class="tools">${tools(profile.muted, fullscreen, name === 'play', name === 'home')}</div>`
   switch (name) {
+    case 'sync':
+      return modal(
+        '存档已更新',
+        `<p>另一窗口保存了新进度。</p><p>载入后可从最近的关卡或房间继续。</p>${button('reload', '载入存档', 'replay', 'primary')}`,
+      )
     case 'home':
       return bar + home(profile)
     case 'heroes':
@@ -391,7 +398,7 @@ export function screen(name: Screen, model: Model) {
     case 'honors':
       return honors(profile)
     case 'help':
-      return help()
+      return help(model.southpaw)
     case 'modes':
       return modeList(profile)
     case 'levels':

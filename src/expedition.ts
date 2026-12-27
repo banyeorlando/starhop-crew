@@ -9,7 +9,8 @@ import { Pilot } from './game/pilot.ts'
 import { STEP } from './game/run.ts'
 import { Voyage } from './game/voyage.ts'
 import { findTrial, type TrialBook } from './game/duo.ts'
-import { HudClearance, viewport } from './ui/layout.ts'
+import { playfield, touching, touchManual } from './ui/touch.ts'
+import { HudClearance } from './ui/layout.ts'
 import { BayHud, type Page, voyagePanel } from './ui/voyage.ts'
 import { withKeys, type Settings } from './game/devices.ts'
 import { focusNeighbor } from './ui/options.ts'
@@ -174,7 +175,7 @@ export class Expedition {
     s.tweens.killAll()
     for (const child of [...s.children.list]) child.destroy()
     const { world: w, crew } = this.active
-    const view = viewport(window.innerWidth, window.innerHeight, w.run.level.width + 8)
+    const view = playfield(w.run.level.width + 8)
     s.scale.resize(view.width, view.height)
     s.cameras.main.setViewport(0, 0, view.width, view.height).setScroll(0, 0).setRoundPixels(true)
     this.sky = attachBay(s, w, view, this.settings.scenery)
@@ -194,19 +195,18 @@ export class Expedition {
   render() {
     this.clear()
     this.syncClock()
-    this.ui.innerHTML = withKeys(
-      voyagePanel(
-        this.active,
-        this.page,
-        this.selected,
-        !!document.fullscreenElement,
-        this.scene.sound.mute,
-        this.pilot,
-        this.medals,
-        this.settings.scenery,
-      ),
-      this.settings,
+    const markup = voyagePanel(
+      this.active,
+      this.page,
+      this.selected,
+      !!document.fullscreenElement,
+      this.scene.sound.mute,
+      this.pilot,
+      this.medals,
+      this.settings.scenery,
     )
+    this.ui.innerHTML =
+      this.page === 'manual' && touching() ? touchManual(markup, this.settings) : withKeys(markup, this.settings)
     this.hud = undefined
     if (this.playing) {
       this.hud = new BayHud(this.ui, this.settings)

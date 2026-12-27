@@ -8,7 +8,8 @@ import { STEP } from './game/run.ts'
 import { clock } from './game/profile.ts'
 import { Hub, type Entry, type Destination } from './hub.ts'
 import { focusNeighbor } from './ui/options.ts'
-import { HudClearance, viewport } from './ui/layout.ts'
+import { playfield, touching, touchManual } from './ui/touch.ts'
+import { HudClearance } from './ui/layout.ts'
 import { heartRow, mission } from './ui/screens.ts'
 import { battleView, infiniteView } from './ui/infinite.ts'
 import { portView } from './ui/harbor.ts'
@@ -74,7 +75,7 @@ export class Frontier {
     scene.tweens.killAll()
     for (const child of [...scene.children.list]) child.destroy()
     const r = this.hub.guide?.run ?? fight.run
-    const view = viewport(innerWidth, innerHeight, r.level.mode === 'trail' ? 256 : r.level.width + 8)
+    const view = playfield(r.level.mode === 'trail' ? 256 : r.level.width + 8)
     scene.scale.resize(view.width, view.height)
     scene.cameras.main.setViewport(0, 0, view.width, view.height).setScroll(0, 0).setRoundPixels(true)
     this.sky = landscape(scene, r.level.theme, view)
@@ -115,7 +116,8 @@ export class Frontier {
       page === 'port' || page === 'jobs' || page === 'log'
         ? portView(m.fleet, { page, task: m.task, site: m.site, message: m.message, scenery: settings.scenery })
         : infiniteView(m.fleet, { page, ...args })
-    ui.innerHTML = withKeys(markup, settings)
+    ui.innerHTML =
+      page === 'instructions' && touching() ? touchManual(markup, settings, true) : withKeys(markup, settings)
   }
   private exit(place: Destination) {
     this.clear()
@@ -162,9 +164,12 @@ export class Frontier {
   }
   press(id: string, key: string) {
     if (this.hub.page !== 'play' || this.delay) return
-    this.ready = false
-    if (key === 'skill') this.hub.fight?.cast()
-    else if (['left', 'right', 'jump', 'drop'].includes(key)) this.pad.press(id, key as Button)
+    if (key === 'skill') {
+      if (this.hub.fight?.cast()) this.ready = false
+    } else if (['left', 'right', 'jump', 'drop'].includes(key)) {
+      this.ready = false
+      this.pad.press(id, key as Button)
+    }
   }
   release(id: string) {
     this.pad.release(id)
@@ -235,7 +240,7 @@ export class Frontier {
       hearts.setAttribute('aria-label', '剩余生命 ' + r.hearts)
     }
     put('#sea-fruit', String(r.collected.size))
-    put('#sea-clock', clock(r.elapsed))
+    put('#sea-clock', clock(r.clockTime))
     const [goal, percent] = mission(r)
     put('#mission', goal)
     node('.track i').style.width = Math.round(Math.max(0, Math.min(1, percent)) * 100) + '%'
@@ -258,7 +263,9 @@ export class Frontier {
           : r.elapsed < 3.2
             ? fight.trip.pact === 'silent'
               ? '无声航行 · 本站停用主动星盾'
-              : '按 <kbd>X</kbd> 展开星盾 · 每站充能'
+              : touching()
+                ? '点星盾抵挡碰撞 · 每站充能'
+                : '按 <kbd>X</kbd> 展开星盾 · 每站充能'
             : '')
     const html = withKeys(content, settings)
     if (tip.innerHTML !== html) tip.innerHTML = html

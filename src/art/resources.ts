@@ -15,11 +15,13 @@ export function fileFor(name: string) {
 const element = typeof document === 'undefined' ? null : document.getElementById('resources')
 const embedded: Record<string, string> | null = element ? JSON.parse(element.textContent ?? '{}') : null
 export const portable = !!embedded
+declare const __STARHOP_IMAGES__: Record<string, string>
+const packed = embedded ?? (typeof __STARHOP_IMAGES__ === 'undefined' ? {} : __STARHOP_IMAGES__)
 const urls = new Map<string, string>()
 
 export function asset(name: string): string {
   const path = fileFor(name)
-  if (!embedded) return './' + path
+  if (!packed[path]) return './' + path
   const cached = urls.get(path)
   if (cached) return cached
   const type = path.endsWith('.png')
@@ -27,7 +29,7 @@ export function asset(name: string): string {
     : path.endsWith('.mp3')
       ? 'audio/mpeg'
       : 'text/plain;charset=utf-8'
-  const bytes = Uint8Array.from(atob(embedded[path]), (c) => c.charCodeAt(0))
+  const bytes = Uint8Array.from(atob(packed[path]), (c) => c.charCodeAt(0))
   const url = URL.createObjectURL(new Blob([bytes], { type }))
   urls.set(path, url)
   return url

@@ -1,11 +1,12 @@
 import { exportArchive, MAX_ARCHIVE_BYTES, planArchive, type ArchivePlan } from './game/archive.ts'
 import { actions, defaults, isScenery, saveSettings, remap, type Action, type Settings } from './game/devices.ts'
 import { focusNeighbor, optionsView, tabs, type TabName } from './ui/options.ts'
+import { installAction } from './install.ts'
 
 interface Config {
   ui: HTMLElement
   settings: Settings
-  store?: Storage
+  store?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
   apply: () => void
   restored: () => void
   exit: () => void
@@ -18,8 +19,9 @@ export class OptionsMenu {
   private notice = ''
   private pending?: ArchivePlan
   private operation = 0
-  constructor(ctx: Config) {
+  constructor(ctx: Config, page: TabName = 'keys') {
     this.ctx = ctx
+    this.page = page
     this.render()
   }
 
@@ -95,6 +97,14 @@ export class OptionsMenu {
     if (name.startsWith('option-')) {
       const item = name.slice(7)
       if (Object.hasOwn(tabs, item)) this.page = item as TabName
+    } else if (name === 'large' || name === 'southpaw') {
+      settings[name] = !settings[name]
+      this.save()
+    } else if (name === 'touch-auto' || name === 'touch-on' || name === 'touch-off') {
+      settings.touch = name === 'touch-on' ? 'on' : name === 'touch-off' ? 'off' : 'auto'
+      this.save()
+    } else if (name.startsWith('install-')) {
+      return installAction(name)
     } else if (name.startsWith('bind-')) {
       this.listening = actions.find((a) => a === name.slice(5))
     } else if (name === 'restore-keys') {

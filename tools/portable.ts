@@ -39,6 +39,7 @@ async function publish(
   if (!code || !css || css.type !== 'asset') throw new Error('Missing JavaScript or CSS')
 
   const html = readFileSync(template, 'utf8')
+    .replace(/\s*<link rel="manifest"[^>]*>/, '')
     .replaceAll(/"\.\/([^"]+\.png)"/g, (_, path) => '"data:image/png;base64,' + files[path] + '"')
     .replace('</head>', () => '<style>' + css.source + '</style></head>')
     .replace(

@@ -220,3 +220,28 @@ test('护符先抵挡接触伤害，救生索只救坠落，次数和经典房�
   play(classic, 0.01)
   assert.equal(classic.hearts, 2)
 })
+
+test('星冠最后一帧到达仍算通关，超过一帧才超时', () => {
+  for (const cap of [10, 24, 68]) {
+    const level = { ...stage, fruitSpots: [] }
+    const exact = new game.Run(level, cap)
+    play(exact, cap - game.STEP)
+    exact.x = level.goal.x
+    play(exact, game.STEP)
+    assert.equal(exact.status, 'finished', cap + ' 秒最后一帧')
+    const late = new game.Run(level, cap)
+    play(late, cap)
+    assert.equal(late.status, 'playing')
+    late.x = level.goal.x
+    play(late, game.STEP)
+    assert.equal(late.timedOut, true)
+  }
+})
+
+test('生存时间到达整秒就开门，显示和判定使用同一帧', () => {
+  const r = run({ mode: 'survive', duration: 23, noMeteor: true, goal: stage.start })
+  play(r, 23 - game.STEP)
+  assert.equal(r.exitOpen, false)
+  play(r, game.STEP)
+  assert.equal(r.status, 'finished')
+})

@@ -103,6 +103,12 @@ export class Run {
     level.rules?.prepare?.(this)
   }
 
+  // Integrating STEP introduces sub-tick noise at exact second boundaries.
+  // Snap scoring and deadlines to the fixed tick without changing replay physics.
+  get clockTime() {
+    return Math.round(this.elapsed / STEP) * STEP
+  }
+
   get grounded() {
     return this.on !== undefined
   }
@@ -144,7 +150,7 @@ export class Run {
   get objectiveComplete() {
     const l = this.level
     if (l.rules?.exitOpen) return l.rules.exitOpen(this)
-    if (l.mode === 'survive') return this.elapsed >= l.duration
+    if (l.mode === 'survive') return this.clockTime >= l.duration
     if (l.mode === 'arena' || l.mode === 'boss') return this.enemies.every((e) => e.hp === 0)
     return this.activated.size === l.tokens.length
   }
@@ -160,7 +166,7 @@ export class Run {
     if (this.status === 'finished' || this.status === 'lost') return
     const wasOpen = this.exitOpen
     this.elapsed += STEP
-    if (this.limit > 0 && this.elapsed > this.limit && this.status === 'playing') {
+    if (this.limit > 0 && this.clockTime > this.limit && this.status === 'playing') {
       this.status = 'lost'
       this.timedOut = true
       return
@@ -275,7 +281,7 @@ export class Run {
 
   private updateMeteor() {
     if (this.level.mode !== 'survive' || this.level.noMeteor) return
-    if (this.elapsed >= this.level.duration || this.status === 'hurt') {
+    if (this.clockTime >= this.level.duration || this.status === 'hurt') {
       this.meteor = undefined
       return
     }

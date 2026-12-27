@@ -1,0 +1,19 @@
+{
+  "name": "星跃小队 · STARHOP CREW",
+  "short_name": "星跃小队",
+  "description": "和搭档探索潮汐海湾，挑战 252 张像素地图，启航无限冒险。",
+  "lang": "zh-CN",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#1c2646",
+  "theme_color": "#1c2646",
+  "categories": ["games"],
+  "icons": [
+    { "src": "./assets/original/objects/star-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/original/objects/star-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/original/objects/star-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -231,7 +231,7 @@ export function encounter(...chart: Pattern[]): PatternRules {
       if (run.exitOpen) return ['进入星门', 1]
       if (run.objectiveComplete) return ['集齐水果', run.collected.size / run.level.fruitSpots.length]
       if (run.level.mode === 'survive') {
-        return ['生存 ' + Math.ceil(run.level.duration - run.elapsed) + ' 秒', run.elapsed / run.level.duration]
+        return ['生存 ' + Math.ceil(run.level.duration - run.clockTime) + ' 秒', run.elapsed / run.level.duration]
       }
       const life = run.enemies.reduce((sum, e) => sum + e.hp, 0)
       const max = run.enemies.reduce((sum, e) => sum + (e.spawn.champion?.hp ?? 1), 0)

@@ -39,7 +39,7 @@ function backdrop(scene: Scene, world: BayWorld, view: Viewport, mode: Scenery) 
     layer(center + x, flip)
     if (x) layer(center - x, flip)
   }
-  if (offsetY > 0) {
+  if (height > 270) {
     const scale = Math.max(1, width / 512, offsetY / 480)
     scene.add
       .image(center, 0, 'bay/rim-' + band)

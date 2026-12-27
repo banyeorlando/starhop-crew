@@ -1,5 +1,6 @@
 @import '@fontsource/fusion-pixel-12px-proportional-sc/latin.css';
 @import '@fontsource/fusion-pixel-12px-proportional-sc/extra.css';
+@import '../ui/pad.css';
 
 :root {
   color-scheme: dark;
@@ -957,37 +958,20 @@ dialog::backdrop {
 #run-tip p {
   font-size: 13px;
 }
-#touch {
-  display: none;
+#play-ui .touch button {
+  border-radius: 6px;
+  font-family: var(--pixel);
 }
-#touch > div {
-  position: fixed;
-  bottom: max(12px, env(safe-area-inset-bottom));
-  display: flex;
-  gap: 8px;
+#play-ui .touch .icon {
+  display: block;
 }
-#touch > div:first-child {
-  left: 15px;
+[data-touch] #play-ui header {
+  padding-inline: max(6px, var(--safe-left)) max(6px, var(--safe-right));
 }
-#touch > div:last-child {
-  right: 15px;
-}
-#touch .btn {
-  width: 56px;
-  height: 56px;
-  background: #18294dbd;
-  border: 2px solid #c5d9ff99;
-  touch-action: none;
-}
-#touch .icon {
-  width: 22px;
-  height: 22px;
-}
-#touch [data-act='left'] .icon {
-  transform: scaleX(-1);
-}
-#touch [data-act='drop'] .icon {
-  transform: scaleY(-1);
+@media (max-width: 480px) {
+  #run-objective {
+    display: none;
+  }
 }
 .result {
   position: absolute;
@@ -1449,11 +1433,6 @@ dialog::backdrop {
   }
   .fields {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (any-pointer: coarse), (max-width: 710px) {
-  #touch {
-    display: block;
   }
 }
 @media (prefers-reduced-motion: reduce) {

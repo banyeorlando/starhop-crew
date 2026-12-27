@@ -47,7 +47,31 @@ for (const hero of Object.keys(heroes)) {
   sheets[prefix + 'hit'] = [32, 32, 16, 0]
 }
 
+export function missingPicture(type: string) {
+  return type === 'image' || type === 'spritesheet'
+}
+
+// Phaser retries network errors itself, but an HTTP 503 goes straight to
+// loaderror. Requeue that image once, retaining the spritesheet frame sizes.
+export function watchPictures(load: Scene['load']) {
+  const retried = new Set<string>()
+  const failed = new Set<string>()
+  load.maxRetries = 2
+  load.on('loaderror', (file: Phaser.Loader.File) => {
+    if (!missingPicture(file.type)) return
+    if (retried.has(file.key) || file.retries || typeof file.url !== 'string') {
+      failed.add(file.key)
+      return
+    }
+    retried.add(file.key)
+    if (file.type === 'spritesheet') load.spritesheet(file.key, file.url, file.config)
+    else load.image(file.key, file.url)
+  })
+  return failed
+}
+
 export function preloadAssets(scene: Scene) {
+  const failed = watchPictures(scene.load)
   for (const [key, [frameWidth, frameHeight]] of Object.entries(sheets)) {
     scene.load.spritesheet(key, asset('art/' + key + '.png'), { frameWidth, frameHeight })
   }
@@ -73,6 +97,7 @@ export function preloadAssets(scene: Scene) {
   scene.load.audio('theme', asset('audio/canopy.mp3'))
   scene.load.audio('prism', asset('audio/prism.mp3'))
   scene.load.audio('cues', asset('audio/cues.mp3'))
+  return failed
 }
 
 export function prepareAssets(scene: Scene) {
