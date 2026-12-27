@@ -171,3 +171,77 @@ test('只要按一次下键就会穿过脚下浮台，不会穿过实心地面',
   play(r, 0.45)
   assert.equal(r.y, 208)
 })
+
+const gear = { capacity: 5, hearts: 4, magnet: 10, jumps: 1, guards: 1, ropes: 1 }
+test('远航加成只作用于独立房间，磁石只吸取同侧水果，连续跳跃落地后重置', () => {
+  const fruitSpots = [
+    { x: 64, y: 194 },
+    { x: 62, y: 194 },
+  ]
+  const custom = { ...stage, fruitSpots, rules: { canReach: (_r: game.Run, p: { x: number }) => p.x !== 62 } }
+  const r = new game.Run(custom, 0, gear)
+  assert.equal(r.maxHearts, 5)
+  assert.equal(r.hearts, 4)
+  play(r, 0.05)
+  assert.deepEqual([...r.collected], [0])
+  const classic = new game.Run(custom)
+  play(classic, 0.05)
+  assert.equal(classic.collected.size, 0)
+  for (let i = 0; i < 2; i++) {
+    play(r, 0.2, 0, true)
+    play(r, 0.2, 0, true)
+    play(r, 0.02, 0, true)
+    assert.ok(r.vy < -260)
+    play(r, 0.25)
+    play(r, 0.02, 0, true)
+    assert.ok(r.vy > -220)
+    play(r, 1.5)
+    assert.ok(r.grounded)
+  }
+})
+test('护符先抵挡接触伤害，救生索只救坠落，次数和经典房间互相独立', () => {
+  const stage2: Level = { ...stage, hazards: [{ kind: 'spikes', x: 30, y: 208, width: 20 }] }
+  const r = new game.Run(stage2, 0, gear)
+  play(r, 0.01)
+  assert.equal(r.hearts, 4)
+  assert.equal(r.aids?.guards, 0)
+  assert.ok(r.invincible > 0)
+  r.y = 300
+  play(r, 0.01)
+  assert.equal(r.hearts, 4)
+  assert.equal(r.aids?.ropes, 0)
+  play(r, 0.6)
+  r.y = 300
+  play(r, 0.01)
+  assert.equal(r.hearts, 3)
+  assert.equal(gear.guards, 1)
+  assert.equal(gear.ropes, 1)
+  const classic = new game.Run(stage2)
+  play(classic, 0.01)
+  assert.equal(classic.hearts, 2)
+})
+
+test('星冠最后一帧到达仍算通关，超过一帧才超时', () => {
+  for (const cap of [10, 24, 68]) {
+    const level = { ...stage, fruitSpots: [] }
+    const exact = new game.Run(level, cap)
+    play(exact, cap - game.STEP)
+    exact.x = level.goal.x
+    play(exact, game.STEP)
+    assert.equal(exact.status, 'finished', cap + ' 秒最后一帧')
+    const late = new game.Run(level, cap)
+    play(late, cap)
+    assert.equal(late.status, 'playing')
+    late.x = level.goal.x
+    play(late, game.STEP)
+    assert.equal(late.timedOut, true)
+  }
+})
+
+test('生存时间到达整秒就开门，显示和判定使用同一帧', () => {
+  const r = run({ mode: 'survive', duration: 23, noMeteor: true, goal: stage.start })
+  play(r, 23 - game.STEP)
+  assert.equal(r.exitOpen, false)
+  play(r, game.STEP)
+  assert.equal(r.status, 'finished')
+})

@@ -1,0 +1,515 @@
+.dialog.haven-panel {
+  width: min(351rem, 96vw);
+  gap: 4rem;
+}
+.fleet-tabs,
+.climates {
+  display: flex;
+  align-items: stretch;
+  padding: 1.7rem;
+  gap: 2rem;
+  background: #131e41;
+  clip-path: var(--small-cut);
+}
+.fleet-tabs {
+  width: 100%;
+}
+.fleet-tabs button,
+.climates button {
+  color: #c7dcf9;
+  font-size: 8.5rem;
+  flex: 1;
+  height: 14rem;
+  padding-bottom: 1rem;
+}
+.fleet-tabs button[aria-pressed='true'],
+.climates button[aria-pressed='true'] {
+  background: #5071aa;
+  color: white;
+  box-shadow:
+    inset 0 1rem #729cd6,
+    inset 0 -2rem #42578b;
+}
+.quay {
+  width: 100%;
+  aspect-ratio: 576/176;
+  background-size: 100% 100%;
+  position: relative;
+  overflow: hidden;
+  clip-path: var(--small-cut);
+  image-rendering: pixelated;
+  border: 1rem solid #101e40;
+}
+.quay:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.quay.weather-rain:after {
+  background: repeating-linear-gradient(114deg, #99e4ff47 0 0.6rem, transparent 1rem 19rem), #18285648;
+  background-size: 29rem 45rem;
+  animation: harbor-rain 0.9s linear infinite;
+}
+.quay.weather-wind:after {
+  background: repeating-linear-gradient(5deg, #fffdc55b 0 1rem, transparent 1rem 18rem);
+  mask-image: linear-gradient(90deg, transparent, white, transparent, white, transparent);
+  animation: harbor-wind 3s linear infinite;
+}
+.quay-sites {
+  position: absolute;
+  inset: 0 3.2%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.quay:not(.scenery-full) .quay-sites {
+  z-index: 1;
+}
+.quay.scenery-soft .sea-swift {
+  opacity: 0.56;
+}
+.quay.scenery-simple .sea-swift {
+  left: 45%;
+  opacity: 0.32;
+  animation: none;
+}
+.quay.scenery-simple:after {
+  animation: none;
+  opacity: 0.25;
+}
+.property {
+  display: block;
+  position: relative;
+  min-width: 0;
+}
+.property i {
+  position: absolute;
+  top: 16%;
+  left: 5%;
+  width: 90%;
+  height: 61%;
+  background-size: 1200% 100%;
+  image-rendering: pixelated;
+}
+.property span {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 5%;
+  background: #132046ef;
+  clip-path: var(--small-cut);
+  font-size: 8rem;
+  padding: 2rem 4rem 3rem;
+  color: #fffcec;
+  white-space: nowrap;
+  line-height: 1;
+  border: 1rem solid transparent;
+}
+.property[aria-pressed='true'] span {
+  background: linear-gradient(#ffe694 50%, #ffcc44 50%);
+  border-color: #fff4b1;
+  color: #242249;
+}
+.property em {
+  margin-left: 1.5rem;
+  color: #ffe26c;
+  font-size: 7rem;
+}
+.property[aria-pressed='true'] em {
+  color: #ac4720;
+}
+.property[aria-pressed='true']::before {
+  position: absolute;
+  top: 3rem;
+  left: calc(50% - 4rem);
+  content: '';
+  width: 8rem;
+  height: 6rem;
+  background: #fff0a8;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 30%,
+    75% 30%,
+    75% 63%,
+    61% 63%,
+    61% 100%,
+    39% 100%,
+    39% 63%,
+    25% 63%,
+    25% 30%,
+    0 30%
+  );
+  animation: quay-marker 1.2s steps(5) infinite alternate;
+}
+.property[aria-pressed='true'] i {
+  filter: drop-shadow(0 0 1.5rem #fff6a4);
+}
+.sea-swift {
+  position: absolute;
+  width: 14%;
+  bottom: 30%;
+  left: 45%;
+  animation: swift 28s linear infinite;
+}
+@keyframes swift {
+  from {
+    translate: -460% 0;
+  }
+  to {
+    translate: 420% 0;
+  }
+}
+@keyframes quay-marker {
+  to {
+    translate: 0 2.5rem;
+  }
+}
+@keyframes harbor-rain {
+  to {
+    background-position: -29rem 45rem;
+  }
+}
+@keyframes harbor-wind {
+  to {
+    background-position: 205rem 0;
+  }
+}
+.property-detail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3rem;
+  width: 100%;
+  background: #172649;
+  clip-path: var(--small-cut);
+  min-height: 43rem;
+  padding: 3rem 6rem 4rem;
+}
+.property-detail strong {
+  color: #74f3df;
+  font-size: 10rem;
+}
+.property-detail p {
+  font-size: 8rem;
+  line-height: 1.42;
+}
+.property-detail small {
+  display: block;
+  color: #f9d98d;
+  font-size: 7.25rem;
+}
+.property-detail strong small {
+  color: #a9cfed;
+  display: inline;
+}
+.property-detail .button:not(.square) {
+  min-width: 80rem;
+  font-size: 8.8rem;
+  letter-spacing: 0;
+  padding-inline: 7rem;
+}
+.property-act {
+  flex: none;
+}
+.climates {
+  margin-top: 2rem;
+}
+.climates button {
+  height: 11rem;
+  min-width: 30rem;
+  gap: 1rem;
+  font-size: 7.5rem;
+}
+.climates .icon {
+  width: 7rem;
+  height: 7rem;
+}
+.port-footer {
+  justify-content: space-between;
+  width: 100%;
+}
+.port-footer .bay-mini {
+  color: #bce4ff;
+  font-size: 8rem;
+  padding: 3rem 6rem 4rem;
+}
+.port-footer small {
+  font-size: 7.6rem;
+  color: #b8c6e6;
+}
+.request-board,
+.port-ledger {
+  display: grid;
+  grid-template-columns: 1fr 1.16fr;
+  gap: 5rem;
+  width: 100%;
+}
+.request-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem;
+}
+.request {
+  padding: 2rem 3rem 4rem;
+  background: #314875;
+  border: 1rem solid #172449;
+  clip-path: var(--small-cut);
+  justify-content: flex-start;
+  gap: 2rem;
+  height: 23rem;
+  white-space: nowrap;
+  font-size: 8rem;
+  box-shadow:
+    inset 0 1rem #4d6690,
+    inset 0 -2rem #233661;
+}
+.request[aria-pressed='true'] {
+  background: #4a6498;
+  border-color: #ffdc5f;
+  color: #fff5bd;
+}
+.request .icon {
+  width: 7rem;
+  height: 7rem;
+  color: #93accf;
+}
+.request .icon-star,
+.request .icon-flag,
+.request .icon-crown {
+  color: #ffdb66;
+}
+.request.paid {
+  color: #84dfcb;
+}
+.request.claimable {
+  color: #ffdf90;
+}
+.job-sheet,
+.port-ledger > div,
+.port-ledger aside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  background: #152449;
+  padding: 6rem;
+  clip-path: var(--small-cut);
+  gap: 5rem;
+}
+.job-sheet ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 8rem;
+}
+.job-sheet li {
+  display: flex;
+  align-items: center;
+  gap: 3rem;
+  margin: 1rem 0;
+  color: #a1bce8;
+}
+.job-sheet li.complete {
+  color: #82efca;
+}
+.job-sheet li.due {
+  color: #fff1b6;
+}
+.job-sheet li .icon {
+  width: 7rem;
+  height: 7rem;
+}
+.quest-author {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 3rem;
+  font-size: 8.5rem;
+}
+.quest-author .bay-prop {
+  width: 22rem;
+  height: 26.4rem;
+}
+.quest-author b {
+  margin-left: auto;
+  font-size: 8rem;
+}
+.job-buttons {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 3rem;
+  width: 100%;
+  justify-content: center;
+}
+.job-buttons .button:not(.square) {
+  min-width: 64rem;
+  font-size: 8.5rem;
+  height: 24rem;
+}
+.job-sheet .meter {
+  width: 100%;
+  height: 4rem;
+  background: #2c3969;
+  clip-path: var(--small-cut);
+}
+.job-sheet .meter i {
+  height: 100%;
+  background: #67eddb;
+  display: block;
+}
+.port-ledger {
+  grid-template-columns: 1.4fr 1fr;
+  min-height: 130rem;
+}
+.port-ledger > div {
+  justify-content: space-between;
+}
+.port-ledger > div > div {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  padding: 2rem;
+  gap: 4rem;
+  font-size: 7.7rem;
+  color: #c0dcff;
+}
+.port-ledger em {
+  margin-left: auto;
+  color: #acf7b9;
+}
+.chest-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  width: 100%;
+  gap: 4rem;
+}
+.chest-grid span {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 2rem;
+}
+.chest-grid small {
+  font-size: 7rem;
+}
+.chest-grid .icon,
+.chest-grid i {
+  width: 16rem;
+  height: 16rem;
+  color: #6a7da5;
+  background-size: 800% 100%;
+  image-rendering: pixelated;
+}
+@media (max-aspect-ratio: 6/5) {
+  .request-board {
+    grid-template-columns: 1fr 1.12fr;
+  }
+  .request {
+    font-size: 7.25rem;
+    padding-inline: 1rem;
+    gap: 1rem;
+    justify-content: center;
+  }
+  .request .icon {
+    width: 6rem;
+    height: 6rem;
+  }
+  .quest-author,
+  .quest-author b,
+  .job-sheet p,
+  .job-sheet li,
+  .port-ledger > div > div {
+    font-size: 7.5rem;
+  }
+  .job-sheet {
+    padding: 4rem;
+  }
+  .job-buttons .bay-mini {
+    padding-inline: 4rem;
+  }
+  .job-buttons .button:not(.square) {
+    min-width: 49rem;
+    letter-spacing: 0;
+    padding-inline: 5rem;
+  }
+  .property-detail .button:not(.square) {
+    min-width: 72rem;
+    font-size: 8.2rem;
+    padding-inline: 5rem;
+  }
+  .property-detail p {
+    font-size: 7.8rem;
+  }
+  .port-ledger > div > div {
+    gap: 2rem;
+    padding-inline: 0;
+  }
+  .port-ledger > div > div b,
+  .port-ledger > div > div em {
+    flex: none;
+  }
+}
+@media (max-aspect-ratio: 3/4) {
+  .dialog.haven-panel {
+    gap: 7rem;
+  }
+  .property-detail {
+    flex-direction: column;
+    gap: 6rem;
+    padding: 6rem;
+    width: 100%;
+    text-align: center;
+  }
+  .property-detail p {
+    font-size: 9rem;
+  }
+  .property-detail small {
+    font-size: 8rem;
+  }
+  .quay {
+    aspect-ratio: 2.7;
+  }
+  .fleet-tabs button {
+    height: 21rem;
+    font-size: 9.5rem;
+  }
+  .climates button {
+    height: 17rem;
+  }
+  .request-board,
+  .port-ledger {
+    grid-template-columns: 1fr;
+  }
+  .request-list {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3rem;
+  }
+  .request {
+    font-size: 8.5rem;
+    height: 23rem;
+  }
+  .quest-author,
+  .quest-author b,
+  .job-sheet p,
+  .job-sheet li {
+    font-size: 8.5rem;
+  }
+  .job-sheet {
+    padding: 7rem;
+  }
+  .job-buttons .button:not(.square) {
+    min-width: 77rem;
+    font-size: 10rem;
+  }
+  .chest-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .port-ledger > div > div {
+    font-size: 8.5rem;
+    padding-block: 1.5rem;
+  }
+  .port-footer .bay-mini {
+    padding-block: 5rem 6rem;
+  }
+}

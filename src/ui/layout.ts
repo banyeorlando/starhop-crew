@@ -1,8 +1,15 @@
-export function viewport(w: number, h: number, minWidth = 256) {
-  const scale = Math.max(minWidth / Math.max(1, w), 270 / Math.max(1, h))
+export function viewport(w: number, h: number, minWidth = 256, controls = 0) {
+  // Keep the floor at y=224 and its lip above the buttons. Reuse the space
+  // below the floor before zooming out, especially on tall phone screens.
+  const scale = Math.max(
+    minWidth / Math.max(1, w),
+    270 / Math.max(1, h),
+    232 / Math.max(h * 0.55, h - controls, 1),
+  )
   const width = Math.round(w * scale)
   const height = Math.round(h * scale)
-  return { width, height, offsetY: Math.round((height - 270) * 0.6) }
+  const offsetY = Math.max(0, Math.round(Math.min((height - 270) * 0.6, height - 232 - controls * scale)))
+  return { width, height, offsetY }
 }
 export type Viewport = ReturnType<typeof viewport>
 
@@ -72,6 +79,9 @@ export class HudClearance {
     const scaleX = this.width / root.width,
       scaleY = this.height / root.height
     for (const panel of this.panels.keys()) {
+      // Read an interaction prompt at its normal anchor even if it was
+      // temporarily moved to the top to avoid obscuring the player.
+      if (panel.classList.contains('bay-tip')) panel.classList.remove('over-hero')
       const rect = panel.getBoundingClientRect()
       this.panels.set(panel, {
         left: (rect.left - root.left) * scaleX,

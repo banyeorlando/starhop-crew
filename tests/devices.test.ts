@@ -177,3 +177,34 @@ test('设置分出按键、声音与备份，可预览合并且不拼接用户�
   assert.match(preview, /data-action="merge"/)
   assert.doesNotMatch(preview, /<b>模拟预览/)
 })
+
+test('静音切换保留当前场景和暂停状态，无须重建触屏面板', async () => {
+  const { AudioBus } = await import('../src/game/audio.ts')
+  const track = {
+    key: 'theme',
+    isPlaying: false,
+    isPaused: false,
+    play() {
+      this.isPlaying = true
+    },
+    pause() {
+      this.isPlaying = false
+      this.isPaused = true
+    },
+    resume() {
+      this.isPlaying = true
+      this.isPaused = false
+    },
+  }
+  const scene = { sound: { mute: false, add: () => track }, cache: { audio: { exists: () => true } } }
+  const bus = new AudioBus(scene as never, false)
+  bus.musicFor(true, 'trail')
+  bus.mute(true)
+  assert.equal(track.isPlaying, false)
+  bus.mute(false)
+  assert.equal(track.isPlaying, true)
+  bus.musicFor(false)
+  bus.mute(true)
+  bus.mute(false)
+  assert.equal(track.isPlaying, false)
+})

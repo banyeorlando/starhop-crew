@@ -1,14 +1,15 @@
 {
   "name": "starhop-crew",
   "private": true,
-  "version": "3.0.0-beta.1",
+  "version": "4.0.0-beta.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && npm run portable",
+    "build": "npm run web && npm run portable",
+    "web": "tsc --noEmit && vite build && node --test tests/site.check.ts",
     "test": "node --test tests/*.test.ts",
     "preview": "vite preview --port 4180",
-    "art": "node tools/art/build.ts && node tools/art/bay/build.ts",
+    "art": "node tools/art/build.ts && node tools/art/bay/build.ts && node tools/art/fleet/build.ts",
     "workshop:check": "node tools/workshop/check.ts",
     "bay:check": "node tools/check-bay.ts",
     "portable": "node tools/portable.ts && node --test tests/portable.check.ts"

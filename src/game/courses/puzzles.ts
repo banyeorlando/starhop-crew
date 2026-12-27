@@ -1,46 +1,9 @@
 import { classicEntry } from '../classic.ts'
-import {
-  type Level,
-  type CourseEntry,
-  type Point,
-  at,
-  ground,
-  island,
-  spikes,
-  fire,
-  saw,
-  spots,
-  foe,
-  lift,
-  crumble,
-} from '../schema.ts'
-import { type Circuit, type Plate, SKY, SUN, ROSE, puzzleRules } from './puzzleRules.ts'
-import { puzzleRoutes } from './puzzleRoutes.ts'
-
-type MapSpec = Omit<Level, 'mode' | 'rules' | 'duration' | 'width' | 'enemies' | 'hazards' | 'springs'> &
-  Partial<Pick<Level, 'enemies' | 'springs' | 'hazards'>> & { circuit: Circuit }
-
-function room(mode: 'keys' | 'runes', spec: MapSpec): CourseEntry {
-  const { circuit, ...map } = spec
-  const level: Level = {
-    mode,
-    width: 24 * 16,
-    duration: 0,
-    enemies: [],
-    hazards: [],
-    springs: [],
-    ...map,
-    platforms: [ground(0, 14, 24), ...map.platforms],
-    rules: puzzleRules(circuit),
-  }
-  return { level, route: puzzleRoutes[level.name] }
-}
-const keyRoom = (spec: MapSpec) => room('keys', spec)
-const runeRoom = (spec: MapSpec) => room('runes', spec)
-const pad = (x: number, y: number, mask: number, seconds?: number): Plate => ({ ...at(x, y), mask, seconds })
-const gate = (x: number, mask = 0) => ({ x: x * 16, mask })
-const tunnel = (x1: number, y1: number, x2: number, y2: number): [Point, Point] => [at(x1, y1), at(x2, y2)]
-const all = SKY | SUN | ROSE
+import { type CourseEntry, at, island, spikes, fire, saw, spots, foe, lift, crumble } from '../schema.ts'
+import { SKY, SUN, ROSE } from './puzzleRules.ts'
+import { keyRoom, runeRoom, all, gate, pad, tunnel } from './puzzleRoom.ts'
+import { keyVaults } from './puzzleKeys.ts'
+import { runeTrials } from './puzzleRunes.ts'
 
 export const keys: CourseEntry[] = [
   classicEntry(1),
@@ -264,6 +227,7 @@ export const keys: CourseEntry[] = [
     hazards: [spikes(3, 14, 1), fire(20, 14, 0.8)],
     enemies: [foe('ghost', 12, 4, 2), foe('chicken', 17.9, 14, 0.8)],
   }),
+  ...keyVaults,
 ]
 
 export const runes: CourseEntry[] = [
@@ -494,4 +458,5 @@ export const runes: CourseEntry[] = [
     hazards: [fire(5, 14, 0.4), fire(18, 14, 1.6)],
     enemies: [foe('ghost', 12, 6, 3.2)],
   }),
+  ...runeTrials,
 ]

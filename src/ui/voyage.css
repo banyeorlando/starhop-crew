@@ -575,63 +575,6 @@
   background: var(--honey);
   box-shadow: inset 0 -1.5rem #f9ae3a;
 }
-.voyage-touch {
-  justify-content: space-between;
-  align-items: flex-end;
-}
-.movement,
-.art-buttons {
-  display: grid;
-  align-items: end;
-  gap: 3rem;
-}
-.movement {
-  grid-template-columns: repeat(2, auto);
-}
-.voyage-touch button[data-pad] {
-  width: 29rem;
-  height: 28rem;
-  min-width: 32px;
-  min-height: 32px;
-  margin: 0;
-  background: #12244dbc;
-  font-size: 8rem;
-  text-shadow: 0 1rem #15264a;
-}
-.voyage-touch .movement button[data-pad='drop'] {
-  grid-row: 1;
-  grid-column: 1/3;
-  justify-self: center;
-}
-.voyage-touch button[data-pad='left'],
-.voyage-touch button[data-pad='right'] {
-  height: 32rem;
-  width: 34rem;
-}
-.art-buttons {
-  grid-template-columns: repeat(3, auto);
-}
-.art-buttons button[data-pad='echo'] {
-  grid-column: 2;
-}
-.voyage-touch button[data-pad='jump'] {
-  width: 32rem;
-  height: 32rem;
-  background: #eb922bde;
-}
-.voyage-touch button[data-pad='interact'].usable {
-  background: #147366f2;
-  border-color: var(--sky);
-}
-.voyage-touch button[data-pad='echo'].recording {
-  background: #b83666de;
-}
-.voyage-touch button[data-pad='skill'] {
-  background: #4848a1d9;
-}
-.voyage-touch button[data-pad]:active {
-  background: #77a845;
-}
 .pilot-controls {
   white-space: nowrap;
   gap: 3rem;
@@ -643,16 +586,6 @@
 }
 .pilot-controls span {
   width: 26rem;
-}
-@media (any-pointer: coarse), (max-width: 510px), (max-height: 460px) {
-  .bay-keys {
-    display: none;
-  }
-  .tip.bay-tip {
-    bottom: max(8rem, env(safe-area-inset-bottom));
-    max-width: calc(100vw - 220rem);
-    font-size: 7rem;
-  }
 }
 @media (max-aspect-ratio: 7/5) {
   .exp-depart .exp-split {
@@ -838,29 +771,6 @@
   image-rendering: pixelated;
   margin: -3rem 0;
 }
-.arcade-links {
-  display: flex;
-  gap: 4rem;
-}
-.arcade-links .button {
-  width: 83rem;
-  height: 23rem;
-  font-size: 9.5rem;
-  letter-spacing: 0;
-  gap: 3rem;
-}
-.arcade-links .icon {
-  width: 9rem;
-  height: 9rem;
-}
-.embark-button {
-  width: 142rem;
-}
-.embark-button.primary::after {
-  box-shadow:
-    -1rem 1rem #fffbd4,
-    126rem 18rem #ffe278;
-}
 .log-cargo .treasure {
   display: inline-block;
   width: 15rem;
@@ -899,9 +809,6 @@
   }
   .voyaging .bay-tip {
     max-width: 89vw;
-  }
-  .tip.bay-tip:not(.pilot-tip) {
-    bottom: calc(max(23rem, env(safe-area-inset-bottom)) + max(28rem, 40px) + max(32rem, 40px) + 8rem);
   }
   .tip.bay-tip.pilot-tip {
     bottom: max(46rem, calc(env(safe-area-inset-bottom) + 42rem));
@@ -962,10 +869,6 @@
   .exp-depart .exp-select p {
     font-size: 8.5rem !important;
   }
-  .voyage-touch button[data-pad] {
-    min-width: 40px;
-    min-height: 40px;
-  }
 }
 .workshop-link {
   position: absolute;
@@ -1012,42 +915,26 @@
   }
 }
 
-/* Keep both character groups visible when the chasm is narrower than the
-   horizontal menu. Tall phone screens have room above the party. */
-@media (min-aspect-ratio: 2/3) and (max-aspect-ratio: 3/2) {
-  .home {
-    padding-bottom: 9rem;
-    gap: 4rem;
-  }
-  .home h1 {
-    margin-bottom: 3rem;
-  }
-  .home h1 img {
-    width: min(74vw, 205rem);
-  }
-  .home .button.embark-button.primary {
-    width: 109rem;
-    height: 29rem;
-  }
-  .home .embark-button.primary::after {
-    box-shadow:
-      -1rem 1rem #fffbd4,
-      94rem 17rem #ffe278;
-  }
-  .home .arcade-links {
-    flex-direction: column;
-    gap: 3rem;
-  }
-  .home .arcade-links .button:not(.square) {
-    width: 109rem;
-    height: 24rem;
-    font-size: 10rem;
+@media (hover: hover) and (pointer: fine) and (min-height: 461px) and (min-width: 511px) {
+  .tip.bay-tip:not(.pilot-tip) {
+    bottom: max(25rem, calc(env(safe-area-inset-bottom) + 19rem));
+    max-width: 78vw;
   }
 }
-@media (min-aspect-ratio: 3/2) {
-  .home .arcade-links .button.continue {
-    white-space: nowrap;
-    font-size: 8.2rem;
-    gap: 2rem;
-  }
+#ui .tip.bay-tip.over-hero {
+  bottom: auto;
+  top: max(47rem, calc(env(safe-area-inset-top) + 37rem));
+  opacity: 1;
+}
+
+.dock-tools:has([data-action='cycle-scenery']) {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 0.85fr 1.18fr 1.25fr;
+  gap: 2rem;
+}
+.dock-tools .bay-mini {
+  white-space: nowrap;
+  font-size: 7.6rem;
+  padding-inline: 3rem;
 }

@@ -8,6 +8,9 @@ import { Recorder, clipKey, MAX_FRAMES, playRoute, TapeLibrary, type Clip } from
 import { levels, stageIds, routes, timeLimit } from '../src/game/levels.ts'
 import { Run } from '../src/game/run.ts'
 import * as archive from '../src/game/archive.ts'
+import { FLEET_KEY, Fleet, readFleet } from '../src/game/fleet.ts'
+import { newTrip } from '../src/game/infinite/route.ts'
+import { equip, draft } from '../src/game/infinite/relics.ts'
 
 function memory() {
   const items = new Map<string, string>()
@@ -101,6 +104,7 @@ test('导出只读取明确的进度和录像键，过滤隐私字段、工坊�
     BAY_SAVE,
     TEAM_SAVE,
     DUO_SAVE,
+    FLEET_KEY,
     ...stageIds.flatMap((_, i) => [clipKey(i, false), clipKey(i, true)]),
   ])
   db.items.set('starhop.workshop.1', '不应输出')
@@ -364,7 +368,7 @@ test('分批写入失败时逆序撤回已有值并移除新增项，存储器�
   assert.throws(() => archive.planArchive(valid(), blocked), /读取|访问/)
   assert.throws(() => archive.exportArchive(blocked), /读取|访问/)
 })
-test('84 关的普通、星冠录像全量迁移后均能由 TapeLibrary 逐帧复跑', () => {
+test('252 关的普通、星冠录像全量迁移后均能由 TapeLibrary 逐帧复跑', () => {
   const from = memory(),
     to = memory()
   for (const [i] of levels.entries())
@@ -415,4 +419,56 @@ test('写入途中读取权限失效时，依然逐项尝试还原，并报告�
   const plan = archive.planArchive(valid(), fragile)
   assert.throws(() => plan.commit(), /恢复/)
   assert.equal(db.items.size, 0)
+})
+
+test('晨星港、冒险背包和进度可导出，兼容旧文件，保留本机在途队伍，拒绝篡改的道具', () => {
+  const a = memory(),
+    b = memory()
+  const source = new Fleet(readSave(null), readBay(null), a)
+  source.build('bell')
+  source.track('post')
+  source.visit('port', source.marker!.x, source.marker!.y, true)
+  const t = newTrip('rogue', 0, 3148, 0)
+  equip(t, draft(t)[1])
+  source.store(t)
+  const raw = archive.exportArchive(a)
+  const blob = JSON.parse(raw)
+  assert.deepEqual(blob.fleet, source.save)
+  const migrated = archive.planArchive(raw, b)
+  assert.equal(migrated.changed, 1)
+  assert.match(migrated.summary, /晨星港/)
+  migrated.commit()
+  assert.deepEqual(readFleet(b.getItem(FLEET_KEY)), source.save)
+  assert.equal(archive.planArchive(raw, b).changed, 0)
+  const t2 = newTrip('rogue', 0, 9587, 0)
+  const local = new Fleet(readSave(null), readBay(null), b)
+  local.store(t2)
+  source.track('stars')
+  source.store(newTrip('weekly', 0, 7040, 0))
+  archive.planArchive(archive.exportArchive(a), b).commit()
+  assert.equal(b.load(FLEET_KEY).trips.rogue.seed, 9587)
+  assert.equal(b.load(FLEET_KEY).tracked, 'post')
+  assert.ok(b.load(FLEET_KEY).trips.weekly)
+  blob.fleet.trips.rogue.bag.magnet = 55
+  assert.throws(() => archive.planArchive(JSON.stringify(blob), b), /无效/)
+  delete blob.fleet
+  assert.equal(archive.planArchive(JSON.stringify(blob), b).changed, 0)
+})
+
+test('两个存档用同一份起始木料建造不同设施，合并保留两座建筑，后续新增木料完整入库', () => {
+  const a = memory(),
+    b = memory()
+  new Fleet(readSave(null), readBay(null), a).build('chart')
+  new Fleet(readSave(null), readBay(null), b).build('dock')
+  const raw = archive.exportArchive(a)
+  const plan = archive.planArchive(raw, b)
+  plan.commit()
+  const save = readBay(null)
+  const f = new Fleet(readSave(null), save, b)
+  assert.equal(f.rank, 2)
+  assert.equal(f.wood, 0)
+  save.visited.push('wharf')
+  assert.equal(f.wood, 1)
+  assert.match(plan.summary, /共建/)
+  assert.equal(archive.planArchive(raw, b).changed, 0)
 })

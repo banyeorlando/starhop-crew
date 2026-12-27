@@ -2,7 +2,7 @@ import type { Scene } from 'phaser'
 import type { Enemy } from '../game/enemies.ts'
 import type { Run } from '../game/run.ts'
 import type { Viewport } from '../ui/layout.ts'
-import { plant } from './landscape.ts'
+import { plant, landscapeDetail } from './landscape.ts'
 
 export function frameRoom(scene: Scene, run: Run, view: Viewport) {
   const { width, theme, mode, goal } = run.level
@@ -10,13 +10,14 @@ export function frameRoom(scene: Scene, run: Run, view: Viewport) {
   const top = (mode === 'tower' ? goal.y - 195 : 0) - view.offsetY
   const bottom = view.height - view.offsetY
   const arena = mode === 'arena' || mode === 'boss' || theme === 3
-  if (arena) {
+  const detail = landscapeDetail(scene.registry.get('scenery'), theme)
+  if (arena && detail.castle) {
     scene.add
       .image(width / 2, 220, 'ruins', 'castle')
       .setScale(1.55)
       .setOrigin(0.5, 1)
       .setDepth(-11)
-      .setAlpha(0.48)
+      .setAlpha(detail.castle)
   }
   for (const left of [true, false]) {
     const edge = left ? 0 : width,
@@ -28,15 +29,21 @@ export function frameRoom(scene: Scene, run: Run, view: Viewport) {
       .setDepth(-8)
     for (let y = 225; y > top; y -= 144) {
       scene.add.image(col, y, 'ruins', 'column').setOrigin(0.5, 1).setDepth(-6)
+      if (!detail.particles) continue
       plant(scene, theme, 'vine', edge, y - 142, 0.85)
+        .setAlpha(detail.ambient)
         .setOrigin(0.5, 0)
         .setDepth(-5)
       if (arena || mode === 'tower') {
         scene.add
           .image(edge + side * 28, y - 142, 'ruins', 'banner')
+          .setAlpha(detail.ambient)
           .setOrigin(0.5, 0)
           .setDepth(-7)
-        scene.add.image(col, y - 29, 'ruins', 'torch').setDepth(-5)
+        scene.add
+          .image(col, y - 29, 'ruins', 'torch')
+          .setDepth(-5)
+          .setAlpha(detail.ambient)
       }
     }
     plant(scene, theme, 'shrub', edge, 224).setDepth(-3)

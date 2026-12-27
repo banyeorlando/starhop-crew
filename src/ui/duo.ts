@@ -79,7 +79,7 @@ export function duoPanel(page: TrialPage, id: string, book: TrialBook, w: BayWor
   )
 }
 
-export function duoPause(w: BayWorld, lost: boolean) {
+export function duoPause(w: BayWorld, lost: boolean, switcher = '') {
   const t = w.trial!
   return panel(
     lost ? '再试一次' : '试炼暂停',
@@ -89,6 +89,7 @@ export function duoPause(w: BayWorld, lost: boolean) {
    <p>金章 · ${t.gold} 秒内无伤收齐水果</p>
    ${button(lost ? 'retry' : 'back', lost ? '重新挑战' : '继续试炼', lost ? 'restart' : 'play', 'primary')}
    <div>${small('pilot', '通关示范')}${small('duos', '试炼选关')}${small('manual', '航行手册')}${small(lost ? 'home' : 'retry', lost ? '返回首页' : '重新挑战')}</div>
+   ${switcher}
    </div>`,
     lost ? 'duos' : 'back',
   )

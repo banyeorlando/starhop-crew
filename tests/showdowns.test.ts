@@ -7,18 +7,18 @@ import * as hazards from '../src/game/courses/showdownPatterns.ts'
 
 const rest = { axis: 0, pressed: false, held: false }
 
-test('两个模式各 12 关，经典成绩只对应一次，名称与布局各不相同', () => {
+test('生存与首领各 36 关，经典成绩只对应一次，名称与布局各不相同', () => {
   assert.ok(content.bosses && content.survival)
   for (const [list, mode, source] of [
     [content.bosses, 'boss', 14],
     [content.survival, 'survive', 8],
   ] as const) {
-    assert.equal(list.length, 12)
+    assert.equal(list.length, 36)
     assert.ok(list.every(({ level }) => level.mode === mode && level.tip.length <= 22))
     assert.equal(list.filter((e) => e.legacy === source).length, 1)
     assert.equal(list.find((e) => e.legacy === source)?.level, classic[source])
-    assert.equal(new Set(list.map((e) => e.level.name)).size, 12)
-    assert.equal(new Set(list.map((e) => JSON.stringify(e.level.platforms))).size, 12)
+    assert.equal(new Set(list.map((e) => e.level.name)).size, 36)
+    assert.equal(new Set(list.map((e) => JSON.stringify(e.level.platforms))).size, 36)
   }
 })
 
@@ -128,7 +128,7 @@ test('星冠只剩水果时不再结算伤害，倒计时不会变为负数', ()
   }
 })
 
-test('24 条三星路线在单心星冠中同样可用', () => {
+test('72 条生存与首领三星路线在单心星冠中同样可用', () => {
   for (const { level, route } of [...content.bosses, ...content.survival]) {
     const r = new Run(level, Math.ceil(route.length / 15) + 1)
     for (const key of route)
@@ -145,8 +145,8 @@ test('24 条三星路线在单心星冠中同样可用', () => {
   }
 })
 
-test('末三场的首领在一次破盾窗口内最多只能被踩一次', () => {
-  for (const { level } of content.bosses.slice(-3)) {
+test('原版末三场及后续首领在一次破盾窗口内最多只能被踩一次', () => {
+  for (const { level } of content.bosses.slice(9)) {
     const r = new Run(level)
     for (const leader of r.enemies) {
       let guarded = false,
@@ -191,4 +191,93 @@ test('移动冰幕升起前，给从对侧墙边赶来的玩家留足时间', ()
   r.elapsed = 1.9
   assert.equal(hazards.zones(r).length, 2)
   assert.ok(hazards.zones(r).every((z) => z.charge === 1))
+})
+
+test('每组新增攻势先预警，再造成伤害，每个波次交替方向或错开位置', () => {
+  for (const [attack, size] of [
+    ['rain', 17],
+    ['pincer', 16],
+    ['orbit', 18],
+    ['rows', 20],
+    ['surf', 75],
+    ['corners', 78],
+  ] as const) {
+    const wave = hazards.pulse(attack, 5, 0, size)
+    const r = new Run({ ...content.survival[1].level, rules: hazards.encounter(wave) })
+    r.elapsed = 0.5
+    const warnings = hazards.zones(r)
+    assert.ok(warnings.length > 0, attack)
+    assert.ok(
+      warnings.every((z) => z.charge > 0 && z.charge < 1),
+      attack,
+    )
+    for (const z of warnings) assert.ok(!hazards.hitsZone(z, z.x + z.w / 2, z.y + z.h / 2), attack)
+    r.elapsed = 1.52
+    const active = hazards.zones(r)
+    assert.ok(active.length > 0, attack)
+    assert.ok(
+      active.every((z) => z.charge === 1 && z.w > 0 && z.h > 0),
+      attack,
+    )
+    for (const z of active) assert.ok(hazards.hitsZone(z, z.x + z.w / 2, z.y + z.h / 2), attack)
+    r.elapsed = 4.9
+    assert.deepEqual(hazards.zones(r), [], attack)
+    r.elapsed = 6.52
+    assert.notDeepEqual(hazards.zones(r), active, attack)
+  }
+})
+
+test('后两页有新首领、三首领协作和不同的生存攻势组合', () => {
+  const bosses = content.bosses.slice(12)
+  const survival = content.survival.slice(12)
+  assert.ok(bosses.some(({ level }) => level.enemies.length === 3))
+  assert.ok(new Set(bosses.flatMap(({ level }) => level.enemies.map((e) => e.kind))).size >= 16)
+  for (const entries of [bosses, survival]) {
+    const layouts = entries.map(({ level }) => {
+      const { chart } = level.rules as ReturnType<typeof hazards.encounter>
+      assert.ok(
+        chart.some((p) => p.late),
+        level.name,
+      )
+      return chart
+        .map((p) => p.attack)
+        .sort()
+        .join(',')
+    })
+    assert.equal(new Set(layouts).size, 24)
+  }
+  assert.ok(survival.slice(-6).every(({ level }) => level.duration >= 45))
+})
+
+test('后两页的首领各自遵守场地边界，交替移动且不会在出生点封路', () => {
+  const entries = content.bosses.slice(12)
+  assert.equal(entries.length, 24)
+  for (const { level } of entries) {
+    const r = new Run(level)
+    for (let i = 0; i < 120; i++) r.tick(rest)
+    assert.equal(r.hearts, 3, level.name)
+    for (const enemy of r.enemies) {
+      let left = 384,
+        right = 0,
+        shots = 0
+      for (let i = 120; i < 4800; i++) {
+        const { x, y } = enemy
+        enemy.update(i / 120)
+        assert.ok(Math.hypot(enemy.x - x, enemy.y - y) < 4, level.name + ' 第 ' + i + ' 帧')
+        left = Math.min(left, enemy.x)
+        right = Math.max(right, enemy.x)
+        if (enemy.shot) {
+          shots++
+          assert.ok(enemy.shot.x >= 0 && enemy.shot.x <= level.width && enemy.shot.y <= 224, level.name)
+        }
+        assert.ok(
+          enemy.x >= enemy.radius && enemy.x + enemy.radius <= 384 && enemy.top >= 35 && enemy.y <= 224,
+          level.name,
+        )
+        assert.ok(Math.abs(enemy.x - enemy.spawn.x) <= enemy.spawn.range + 0.01, level.name)
+      }
+      assert.ok(right - left > 30, level.name)
+      if (['bee', 'skull', 'plant', 'trunk'].includes(enemy.kind)) assert.ok(shots > 0, level.name)
+    }
+  }
 })

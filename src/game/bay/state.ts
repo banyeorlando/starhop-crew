@@ -121,7 +121,7 @@ export function remaining(save: BaySave, room: BayRoom) {
 
 // Search open doors first. Guarded passages can be unlocked locally: when
 // the reef is the shortest approach, lead to its sentries, never past them.
-export function plotCourse(save: BaySave) {
+export function plotCourse(save: BaySave, target?: string) {
   const { flags } = save
   const reachable = (path: string[]) => {
     const firstLock = path.findIndex((id, n) =>
@@ -137,6 +137,7 @@ export function plotCourse(save: BaySave) {
   if (flags.won) {
     for (const room of rooms) if (!save.visited.includes(room.id)) targets.push(room.id)
   }
+  if (target) targets.splice(0, targets.length, target)
   const paths = [[save.room]]
   const seen = new Set(paths[0])
   for (const path of paths) {
@@ -148,6 +149,7 @@ export function plotCourse(save: BaySave) {
       paths.push([...path, door.to])
     }
   }
+  if (target) return plotCourse(save)
   if (flags.won) {
     const pending = paths.map((path) => ({ path, task: remaining(save, byId.get(path.at(-1)!)!) }))
     const goal = pending.find((x) => x.task && x.task !== '收齐水果') ?? pending.find((x) => x.task)

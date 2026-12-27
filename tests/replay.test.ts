@@ -55,7 +55,7 @@ test('拒绝损坏、超限或被截断的录像', () => {
   assert.equal(r.encode(), '')
 })
 
-test('84 关在两类规则下录制、回放与三星示范完全同步', () => {
+test('252 关在两类规则下录制、回放与三星示范完全同步', () => {
   for (const [i, l] of levels.entries())
     for (const trial of [false, true]) {
       const { clip, run, recorder } = game(i, trial)
@@ -232,13 +232,18 @@ test('工坊、个人录像和通关结算按相同的百分秒显示，处理�
   const { clock } = await import('../src/game/profile.ts')
   assert.equal(clock(2.699999999999993, true), '00:02.70')
   assert.equal(clock(59.99999, true), '01:00.00')
+  assert.equal(clock(60 + 1 / 120, true), '01:00.01')
   assert.equal(clock(0.125, true), '00:00.13')
   for (const [i] of levels.entries()) {
     const { run } = game(i)
     const cs = Math.round(run.elapsed * 100 + 1e-6)
     assert.equal(
       clock(run.elapsed, true),
-      '00:' + String(Math.floor(cs / 100)).padStart(2, '0') + '.' + String(cs % 100).padStart(2, '0'),
+      String(Math.floor(cs / 6000)).padStart(2, '0') +
+        ':' +
+        String(Math.floor(cs / 100) % 60).padStart(2, '0') +
+        '.' +
+        String(cs % 100).padStart(2, '0'),
     )
   }
 })

@@ -32,6 +32,7 @@ export class AudioBus {
   private music?: Sound.BaseSound
   private musicVolume = 0.21
   private cueLevel = 1
+  private playing = false
 
   mix(music: number, sfx: number) {
     this.musicVolume = music * 0.003
@@ -45,7 +46,13 @@ export class AudioBus {
     scene.sound.mute = muted
   }
 
+  mute(muted: boolean) {
+    this.scene.sound.mute = muted
+    this.musicFor(this.playing)
+  }
+
   musicFor(playing: boolean, mode?: RegionMusic) {
+    this.playing = playing
     if (playing && mode) {
       const desired = soundtrack(mode)
       const key = this.scene.cache.audio.exists(desired) ? desired : 'theme'

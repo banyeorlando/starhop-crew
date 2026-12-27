@@ -1,5 +1,5 @@
 import { type EnemyKind } from '../game/enemies.ts'
-import { isMode, type Mode } from '../game/levels.ts'
+import { isMode, levels, chapter, chapters, type Mode } from '../game/levels.ts'
 import { blank, type Kind, type Board } from './board.ts'
 import { type Project, MAX_SIZE, classicProject, proof, readProject, writeProject, typeScript } from './project.ts'
 import { verifiedRoute } from './route.ts'
@@ -156,11 +156,15 @@ function open(title: string, content: string, wide = false) {
    <div class="modal-body">${content}</div>`
   sheet.classList.toggle('catalog', wide)
   if (!sheet.open) sheet.showModal()
+  sheet.scrollTop = 0
 }
 
-function templates(mode: Mode) {
-  open('经典关卡 · 84 份模板', catalog(mode), true)
+let shelf: { mode: Mode; page: number }
+function templates(mode: Mode, page: number, focus?: string) {
+  shelf = { mode, page }
+  open(`经典关卡 · ${levels.length} 份模板`, catalog(mode, page), true)
   desk.icons()
+  if (focus) sheet.querySelector<HTMLButtonElement>('[data-act="' + focus + '"]')?.focus({ preventScroll: true })
 }
 function newBoard() {
   const backup = drafts.read(true)
@@ -242,7 +246,12 @@ async function action(key: string) {
   if (loading || desk.busy) return
   if (key.startsWith('filter-')) {
     const mode = key.slice(7)
-    if (isMode(mode)) templates(mode)
+    if (isMode(mode)) templates(mode, shelf.page, key)
+    return
+  }
+  if (key.startsWith('section-')) {
+    const page = Number(key.slice(8))
+    if (chapters[page]) templates(shelf.mode, page, key)
     return
   }
   if (key === 'clipboard') {
@@ -295,9 +304,11 @@ async function action(key: string) {
       if (saved) replace(saved)
       break
     }
-    case 'catalog':
-      templates(board().mode)
+    case 'catalog': {
+      const selected = levels.findIndex((l) => l.mode === board().mode && l.name === board().name)
+      templates(board().mode, selected < 0 ? 0 : chapter(selected))
       break
+    }
     case 'help':
       open('工坊操作', help())
       break

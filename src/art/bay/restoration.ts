@@ -18,8 +18,8 @@ export function cabinPosition(elapsed: number) {
   return { x, y: Math.round(122 - ((x + 144) * 37) / 707) }
 }
 
-function cabin(scene: Scene, world: BayWorld) {
-  const g = scene.add.graphics().setDepth(-16)
+function cabin(scene: Scene, world: BayWorld, opacity: number) {
+  const g = scene.add.graphics().setDepth(-16).setAlpha(opacity)
   const flags = world.save.flags
   let repaired = flags.lift ? 0 : undefined
   return (t: number) => {
@@ -39,8 +39,8 @@ function cabin(scene: Scene, world: BayWorld) {
   }
 }
 
-function sluice(scene: Scene, world: BayWorld) {
-  const g = scene.add.graphics().setDepth(-16)
+function sluice(scene: Scene, world: BayWorld, opacity: number) {
+  const g = scene.add.graphics().setDepth(-16).setAlpha(opacity)
   const flow = restoration(world.save.flags.drained)
   return (t: number) => {
     const open = flow(t, world.save.flags.drained)
@@ -70,8 +70,8 @@ function sluice(scene: Scene, world: BayWorld) {
   }
 }
 
-function bridge(scene: Scene, world: BayWorld) {
-  const g = scene.add.graphics().setDepth(-16)
+function bridge(scene: Scene, world: BayWorld, opacity: number) {
+  const g = scene.add.graphics().setDepth(-16).setAlpha(opacity)
   const raise = restoration(world.save.flags.bridge)
   return (t: number) => {
     g.clear()
@@ -96,14 +96,14 @@ function bridge(scene: Scene, world: BayWorld) {
   }
 }
 
-export function harborWorks(scene: Scene, world: BayWorld) {
+export function harborWorks(scene: Scene, world: BayWorld, opacity: number) {
   switch (world.room.id) {
     case 'gate':
-      return sluice(scene, world)
+      return sluice(scene, world, opacity)
     case 'pier':
-      return bridge(scene, world)
+      return bridge(scene, world, opacity)
     case 'lift':
     case 'mill':
-      return cabin(scene, world)
+      return cabin(scene, world, opacity)
   }
 }

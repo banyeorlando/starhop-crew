@@ -7,11 +7,12 @@
   width: 100%;
   justify-content: space-between;
   display: grid;
-  grid-template-columns: 0.7fr 1fr 1fr;
+  grid-template-columns: 0.6fr 0.92fr 1.15fr 1.15fr;
 }
 .preferences .option-tabs button {
   padding: 4rem;
   font-size: 8.5rem;
+  white-space: nowrap;
 }
 .preferences .option-tabs [aria-pressed='true'] {
   background: #486faa;
@@ -147,5 +148,135 @@
   }
   .preferences:has(.save-actions) .option-notice {
     font-size: 7.8rem;
+  }
+}
+
+.scenery-picker {
+  display: grid;
+  grid-template-columns: 1.5fr repeat(3, 1fr);
+  align-items: center;
+  font-size: 9rem;
+  gap: 3rem;
+}
+.mixers .scenery-picker button {
+  justify-content: center;
+}
+.scenery-picker button[aria-pressed='true'] {
+  color: #192542;
+  background: #89eee1;
+  box-shadow:
+    inset 0 1rem #c7fff2,
+    inset 0 -2rem #46b1bd;
+}
+@media (max-aspect-ratio: 1/1) {
+  .scenery-picker {
+    gap: 1.75rem;
+  }
+  .mixers .scenery-picker button {
+    padding-inline: 2rem;
+  }
+}
+
+.preferences:has(.phone-grid) {
+  width: min(95vw, 351rem);
+}
+.phone-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 31% minmax(0, 1fr);
+  gap: 10rem;
+  align-items: center;
+  text-align: left;
+}
+.phone-qr,
+.phone-controls,
+#installation {
+  display: grid;
+  gap: 5rem;
+}
+.phone-qr {
+  justify-items: center;
+  font-size: 9rem;
+  color: var(--honey);
+}
+.phone-qr img {
+  width: 100%;
+  aspect-ratio: 1;
+}
+.phone-grid button {
+  font-size: 9rem;
+  gap: 4rem;
+  background: #425f96;
+  box-shadow:
+    inset 0 1rem #6884bd,
+    inset 0 -2rem #192953;
+  padding: 4rem 3rem 5rem;
+  clip-path: var(--small-cut);
+}
+.phone-grid button:is(:focus-visible, :hover) {
+  filter: brightness(1.2);
+}
+.touch-picker,
+.phone-switches {
+  display: grid;
+  align-items: center;
+  gap: 3rem;
+  font-size: 9rem;
+}
+.touch-picker {
+  grid-template-columns: 1.55fr repeat(3, 1fr);
+}
+.touch-picker [aria-pressed='true'] {
+  color: var(--ink);
+  background: #8ff8e4;
+  box-shadow:
+    inset 0 1rem white,
+    inset 0 -2rem #26a6b7;
+}
+.phone-switches {
+  grid-template-columns: 1fr 1fr;
+}
+.phone-switches span,
+#installation .offline-ready {
+  color: #95ffe4;
+}
+#installation {
+  background: #142448;
+  padding: 6rem;
+  gap: 3rem;
+  clip-path: var(--small-cut);
+}
+#installation strong {
+  color: var(--honey);
+  font-size: 9rem;
+}
+#installation button {
+  color: #2c2043;
+  background: var(--honey);
+  box-shadow:
+    inset 0 1rem #fffeb5,
+    inset 0 -2rem #d7732b;
+}
+.phone-note {
+  border-top: 1rem solid #465e90;
+  padding-top: 5rem;
+}
+@media (max-aspect-ratio: 1/1) {
+  .preferences .option-tabs button {
+    padding-inline: 1rem;
+    font-size: 8.5rem;
+  }
+  .phone-grid {
+    grid-template-columns: 1fr;
+  }
+  .phone-qr {
+    display: none;
+  }
+  .phone-grid button {
+    font-size: 10rem;
+    min-height: 33rem;
+  }
+  .phone-grid .phone-controls {
+    gap: 8rem;
   }
 }

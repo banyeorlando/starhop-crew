@@ -1,0 +1,297 @@
+@import './pad.css';
+
+:root {
+  -webkit-touch-callout: none;
+}
+.guide .touch-help,
+[data-touch] .guide .key-help,
+[data-touch] .bay-keys,
+[data-touch] .sea-charge kbd {
+  display: none;
+}
+[data-touch] .guide .touch-help {
+  display: flex;
+}
+[data-touch] #ui:has(.touch) .tip:not(.over-hero) {
+  bottom: calc(var(--pad-base) + 0.5 * var(--pad-main));
+  top: auto;
+  transform: translate(-50%, 50%);
+  max-width: calc(100% - 2 * (var(--pad-inset) + 2 * var(--pad-main) + var(--pad-unit) + 3 * var(--pad-gap)));
+  font-size: clamp(12px, 8rem, 19px);
+  text-wrap: balance;
+}
+[data-touch] #ui:has(.voyage-touch, .trial-touch) .tip:not(.over-hero) {
+  max-width: calc(100% - 2 * (var(--pad-inset) + 2 * var(--pad-main) + 2 * var(--pad-unit) + 4 * var(--pad-gap)));
+}
+[data-touch][data-stacked] #ui:has(.touch) .tip:not(.over-hero) {
+  transform: translateX(-50%);
+  bottom: calc(var(--pad-space) + 9px);
+  max-width: 89vw;
+}
+[data-touch] .launch {
+  font-size: max(11px, 7.5rem);
+}
+[data-touch] #ui > .tools {
+  top: max(6px, 6rem, env(safe-area-inset-top));
+  right: max(5px, 7rem, var(--safe-right));
+  gap: max(3rem, 4px);
+}
+[data-touch] .tools .square,
+[data-touch] .wardrobe .square {
+  width: max(36px, 21rem);
+  height: max(36px, 22rem);
+}
+[data-touch] .tools .square .icon {
+  height: max(16px, 11rem);
+  width: max(16px, 11rem);
+}
+[data-touch] .time {
+  right: calc(max(7rem, var(--safe-right)) + 3 * (max(36px, 21rem) + max(3rem, 4px)));
+}
+[data-touch] .dialog {
+  max-height: calc(100dvh - env(safe-area-inset-top) - var(--safe-bottom) - 10px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  justify-content: safe center;
+  scrollbar-width: thin;
+}
+[data-touch] .veil {
+  padding: env(safe-area-inset-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  grid-template-rows: minmax(0, 1fr);
+}
+[data-touch] .dialog > * {
+  flex-shrink: 0;
+}
+[data-touch] .dialog > .square,
+[data-touch] .fleet-head .square {
+  min-width: 30px;
+  min-height: 30px;
+}
+[data-touch] .chapter-tabs button,
+[data-touch] .watch button {
+  min-height: 30px;
+}
+[data-touch] .home:has(.launchpad) {
+  padding-bottom: max(8rem, var(--safe-bottom));
+}
+[data-touch] .launchpad .button:not(.square) {
+  height: max(36px, 28rem);
+  font-size: max(13px, 10rem);
+}
+[data-touch] .quick-play {
+  min-height: 30px;
+  font-size: max(12px, 8.5rem);
+}
+.phone-link {
+  position: absolute;
+  left: max(10rem, var(--safe-left));
+  bottom: max(10rem, var(--safe-bottom));
+  background: #152143b8;
+  padding: 3rem 6rem;
+  gap: 3rem;
+  clip-path: var(--small-cut);
+  font-size: 8rem;
+  text-shadow: 0 1rem var(--ink);
+}
+.phone-link .icon {
+  width: 9rem;
+  height: 9rem;
+}
+.phone-link:is(:focus-visible, :hover) {
+  color: var(--honey);
+}
+[data-touch] :is(.phone-link, .workshop-link, .how) {
+  min-height: 30px;
+  font-size: max(12px, 8rem);
+  bottom: max(5rem, var(--safe-bottom));
+}
+@media (max-aspect-ratio: 1/1) {
+  .home ~ .how {
+    left: 50%;
+  }
+  .workshop-link {
+    right: max(8rem, var(--safe-right));
+  }
+  .phone-link {
+    left: max(8rem, var(--safe-left));
+    bottom: max(16rem, var(--safe-bottom));
+    font-size: 10rem;
+  }
+  [data-touch] .home:has(.launchpad) {
+    padding-bottom: 45rem;
+  }
+  [data-touch] #ui > .tools:has([data-action='chart']) {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+  }
+  [data-touch] .tip.bay-tip.over-hero {
+    top: max(98px, 75rem);
+  }
+}
+@media (max-aspect-ratio: 2/3) {
+  [data-touch] .launchpad .button:not(.square) {
+    height: max(46px, 36rem);
+    font-size: max(16px, 12rem);
+  }
+  [data-touch] .quick-play {
+    font-size: 11rem;
+  }
+}
+@media (max-aspect-ratio: 3/2), (max-width: 675px) {
+  [data-touch] .time {
+    display: none;
+  }
+  [data-touch] .time.crown-time,
+  [data-touch] .duo-clock {
+    display: flex;
+    right: max(6px, var(--safe-right));
+    top: max(48px, calc(env(safe-area-inset-top) + max(42px, 32rem)));
+  }
+}
+
+[data-touch]
+  :is(
+    .collection,
+    .text-button,
+    .trial-toggle button,
+    .bay-mini,
+    .fleet-tabs button,
+    .climates button,
+    .fleet-head button,
+    .mixers button,
+    .phone-grid button,
+    .request,
+    .option-actions button,
+    .artifact,
+    .reel-options .button,
+    .extras .square
+  ) {
+  min-height: 30px;
+}
+[data-touch] .levels-dialog h2 {
+  min-height: max(15rem, 22px);
+}
+[data-touch] .levels-dialog {
+  gap: 2.5rem;
+}
+[data-touch] .trial-toggle button,
+[data-touch] .fleet-tabs button,
+[data-touch] .phone-grid button {
+  font-size: max(12px, 8.5rem);
+}
+[data-touch] .preferences .option-body p,
+[data-touch] .fleet-panel p,
+[data-touch] .job-sheet li,
+[data-touch] .phone-grid .touch-picker {
+  font-size: max(12px, 8.25rem);
+}
+[data-touch] .dialog:has(.result) {
+  gap: 4rem;
+  padding-block: 10rem;
+}
+[data-touch] .dialog .save-warning {
+  color: #ffe18b;
+}
+[data-update] .phone-link::after {
+  content: '新';
+  font-size: 0.9em;
+  color: var(--honey);
+}
+@media (max-height: 345px) and (orientation: landscape) {
+  [data-touch] .home:has(.launchpad) h1 img {
+    width: min(193rem, 60vw);
+  }
+  [data-touch] .home:has(.launchpad) {
+    gap: 3rem;
+    padding-bottom: max(15rem, var(--safe-bottom));
+  }
+  [data-touch] .levels-dialog {
+    width: min(90vw, 371rem);
+    padding-block: 6rem;
+  }
+  [data-touch] .levels-dialog .levelbar {
+    padding-left: 31px;
+  }
+  [data-touch] .levels-dialog h2 {
+    min-height: 16rem;
+  }
+  [data-touch] .levels-dialog .level-footer {
+    min-height: 10rem;
+  }
+  [data-touch] .dialog.fleet-panel,
+  [data-touch] .preferences:has(.phone-grid) {
+    width: min(94vw, 406rem);
+  }
+  [data-touch] .fleet-panel {
+    gap: 3rem;
+  }
+  [data-touch] .request-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  [data-touch] .request-board {
+    grid-template-columns: 1.25fr 1fr;
+  }
+  [data-touch] .request {
+    font-size: 9rem;
+    min-height: 34px;
+    padding-inline: 2rem;
+  }
+  [data-touch] .request .icon {
+    width: 6rem;
+  }
+  [data-touch] .quay {
+    max-height: 89rem;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  [data-touch]
+    :is(
+      .collection,
+      .text-button,
+      .trial-toggle button,
+      .fleet-tabs button,
+      .bay-mini,
+      .phone-grid button,
+      .mixers button,
+      .request
+    ) {
+    min-height: 36px;
+  }
+  [data-touch] .preferences .option-tabs button {
+    font-size: max(11px, 8.5rem);
+  }
+}
+[data-touch] .extras .square {
+  min-width: 30px;
+}
+@media (orientation: landscape) and (max-height: 460px) {
+  [data-touch] .dialog.fleet-panel {
+    padding-bottom: 7rem;
+    gap: 3rem;
+  }
+  [data-touch] .fleet-panel .fleet-head {
+    margin-bottom: 1rem;
+  }
+  [data-touch] .quay {
+    max-height: 85rem;
+  }
+  [data-touch] .preferences:not(:has(.phone-grid)) {
+    width: min(94vw, 326rem);
+  }
+  [data-touch] .artifact {
+    min-height: 25px;
+  }
+}
+@media (orientation: landscape) and (max-height: 345px) {
+  [data-touch] .levels-dialog .chapter-tabs button,
+  [data-touch] .dialog.fleet-panel :is(.fleet-tabs button, .climates button) {
+    min-height: 26px;
+  }
+  [data-touch] .preferences {
+    padding-block: 7rem;
+  }
+  [data-touch] .dialog:has(.result) {
+    gap: 3rem;
+  }
+}

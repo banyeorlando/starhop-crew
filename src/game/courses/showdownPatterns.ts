@@ -11,7 +11,23 @@ export interface Zone {
   charge: number
 }
 
-type Attack = 'strike' | 'rake' | 'cross' | 'tide' | 'gate' | 'barrage' | 'ice' | 'corridor' | 'nova' | 'quake'
+type Attack =
+  | 'strike'
+  | 'rake'
+  | 'cross'
+  | 'tide'
+  | 'gate'
+  | 'barrage'
+  | 'ice'
+  | 'corridor'
+  | 'nova'
+  | 'quake'
+  | 'rain'
+  | 'pincer'
+  | 'orbit'
+  | 'rows'
+  | 'surf'
+  | 'corners'
 export interface Pattern {
   attack: Attack
   period: number
@@ -27,6 +43,7 @@ interface PatternRules extends Rules {
 const width = 384
 const floor = 224
 const top = 18
+const warnings: Partial<Record<Attack, number>> = { corridor: 1.84, cross: 0.95, rows: 1, corners: 1.2 }
 
 /** Delay is measured from the phase transition when late is set. */
 export function pulse(attack: Attack, period: number, delay: number, strength: number, late = false): Pattern {
@@ -67,7 +84,7 @@ function patternZones(r: Run, pattern: Pattern, i: number, out: Zone[]) {
   const age = t - wave * pattern.period
   const s = pattern.strength
   const right = wave % 2 === 0
-  const warning = pattern.attack === 'corridor' ? 1.84 : pattern.attack === 'cross' ? 0.95 : 0.78
+  const warning = warnings[pattern.attack] ?? 0.78
   const dt = age - warning
   const charge = Math.min(1, age / warning)
   const add = (kind: Zone['kind'], x: number, y: number, w: number, h: number) => {
@@ -138,6 +155,53 @@ function patternZones(r: Run, pattern: Pattern, i: number, out: Zone[]) {
       for (const side of [-1, 1]) add('bolt', width / 2 + side * delta - s / 2, floor - s, s, s)
       break
     }
+    case 'rain': {
+      // Two interleaved sets of lanes. The preview stays at the top of each drop.
+      if (dt > 1.8) break
+      for (let j = 0; j < 6; j++) {
+        const t = Math.max(0, dt - (j % 2) * 0.24)
+        const y = top + 8 + t * t * 95
+        if (y <= floor) add('bolt', 64 * j + (right ? 16 : 48) - s / 2, y - s / 2, s, s)
+      }
+      break
+    }
+    case 'pincer': {
+      if (dt > 2.16) break
+      const x = Math.max(0, dt) * 178
+      for (const side of [true, false]) {
+        const y = side === right ? 136 : 209
+        add('bolt', (side ? x : width - x) - s / 2, y - s / 2, s, s)
+      }
+      break
+    }
+    case 'orbit': {
+      if (dt > 3.2) break
+      const angle = ((right ? 1 : -1) * Math.max(dt, 0) * Math.PI) / 1.6
+      for (const sign of [-1, 1]) {
+        const x = 192 + sign * 130 * Math.cos(angle)
+        const y = 128 + sign * 76 * Math.sin(angle)
+        add('bolt', x - s / 2, y - s / 2, s, s)
+      }
+      break
+    }
+    case 'rows':
+      if (dt <= 0.63) {
+        for (const y of right ? [62, 161] : [112, 211]) add('beam', 0, y - s / 2, width, s)
+      }
+      break
+    case 'surf': {
+      if (dt > 2.5) break
+      const h = dt < 0 ? s : s * Math.min(1, dt / 0.75, (2.5 - dt) / 0.75)
+      add('tide', right ? 0 : width / 2, floor - h, width / 2, h)
+      break
+    }
+    case 'corners':
+      if (dt <= 0.94) {
+        // Keep a central seam wide enough to stand in between the frozen corners.
+        add('ice', right ? 0 : 205, top, 179, s)
+        add('ice', right ? 205 : 0, floor - s, 179, s)
+      }
+      break
   }
 }
 
@@ -167,7 +231,7 @@ export function encounter(...chart: Pattern[]): PatternRules {
       if (run.exitOpen) return ['进入星门', 1]
       if (run.objectiveComplete) return ['集齐水果', run.collected.size / run.level.fruitSpots.length]
       if (run.level.mode === 'survive') {
-        return ['生存 ' + Math.ceil(run.level.duration - run.elapsed) + ' 秒', run.elapsed / run.level.duration]
+        return ['生存 ' + Math.ceil(run.level.duration - run.clockTime) + ' 秒', run.elapsed / run.level.duration]
       }
       const life = run.enemies.reduce((sum, e) => sum + e.hp, 0)
       const max = run.enemies.reduce((sum, e) => sum + (e.spawn.champion?.hp ?? 1), 0)

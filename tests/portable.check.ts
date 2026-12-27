@@ -67,3 +67,27 @@ test('离线关卡工坊的资源与试玩均在同一个文件内', () => {
   assert.ok(files[fileFor('audio/prism.mp3')])
   assert.ok(files['credits.txt'])
 })
+
+test('无限冒险和港口素材内嵌完整，独立工坊不加载无关场景', () => {
+  const archives = ['CREW', 'WORKSHOP'].map((name) => {
+    const html = readFileSync(new URL('../dist/STARHOP-' + name + '.html', import.meta.url), 'utf8')
+    return JSON.parse(html.match(/<script id="resources" type="application\/json">(.+?)<\/script>/)![1])
+  })
+  for (const name of [
+    'rogue',
+    'daily',
+    'weekly',
+    'tower',
+    'rush',
+    'boat',
+    'haven',
+    'quay',
+    'sites',
+    'parcel',
+    'items',
+  ]) {
+    const key = fileFor('fleet/' + name + '.png')
+    assert.equal(archives[0][key], readFileSync(new URL('../public/' + key, import.meta.url)).toString('base64'))
+    assert.equal(archives[1][key], undefined)
+  }
+})

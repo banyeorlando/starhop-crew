@@ -1,6 +1,18 @@
+import { touchControls } from '../ui/touch.ts'
 import { icon, type Icon } from '../ui/icons.ts'
 import { secondsText } from '../game/profile.ts'
-import { byMode, info, levels, modes, modeNames, numberInMode, regions, type Mode } from '../game/levels.ts'
+import {
+  byMode,
+  chapters,
+  onPage,
+  info,
+  levels,
+  modes,
+  modeNames,
+  numberInMode,
+  regions,
+  type Mode,
+} from '../game/levels.ts'
 import { type EnemyKind } from '../game/enemies.ts'
 import { asset, portable } from '../art/resources.ts'
 import { allowed, type Issue } from './check.ts'
@@ -46,6 +58,10 @@ export function mark(name: Glyph) {
 export function button(key: string, text: string, glyph?: Glyph, classes = '', label = text, disabled = false) {
   return `<button type="button" data-act="${key}" class="btn ${classes}" title="${label}" aria-label="${label}" ${disabled ? 'disabled' : ''}>
     ${glyph ? mark(glyph) : ''}${text ? `<span>${text}</span>` : ''}</button>`
+}
+
+export function previewControls(replay: boolean, paused: boolean) {
+  return replay || paused ? '' : touchControls('classic')
 }
 
 export function shell(offline = portable) {
@@ -301,21 +317,28 @@ export function diagnostics(issues: Issue[], incidents: Incident[] = []) {
     ${hits ? '<h3>上次试玩的受伤点</h3>' + hits : ''}`
 }
 
-export function catalog(mode: Mode) {
+export function catalog(mode: Mode, page = 0) {
   const tabs = modes
     .map(
       (m) =>
         `<button class="btn quiet" aria-pressed="${mode === m}" data-act="filter-${m}">${modeNames[m]}</button>`,
     )
     .join('')
-  const cards = byMode[mode]
+  const start = byMode[mode][0]
+  const sections = chapters
+    .map((chapter, n) => {
+      const group = onPage(start, n)
+      return `<button class="btn quiet" aria-pressed="${page === n}" data-act="section-${n}">${chapter} ${numberInMode(group[0])}–${numberInMode(group.at(-1)!)}</button>`
+    })
+    .join('')
+  const cards = onPage(start, page)
     .map(
       (i) => `<button type="button" class="sample" data-act="load-${i}">
     <canvas data-preview="${i}" width="240" height="118" aria-hidden="true"></canvas>
     <span><b>${numberInMode(i)}</b>${levels[i].name}</span></button>`,
     )
     .join('')
-  return `<p>打开副本进行编辑，保留原版通关录像。修改玩法或布局后需要重新试玩验证。</p><nav class="samples">${tabs}</nav><div class="samples-list">${cards}</div>`
+  return `<p>打开副本进行编辑，保留原版通关录像。修改玩法或布局后需要重新试玩验证。</p><div class="sample-nav"><nav class="samples" aria-label="模板玩法">${tabs}</nav><nav class="sections" aria-label="模板篇章">${sections}</nav></div><div class="samples-list">${cards}</div>`
 }
 export function help() {
   return `<p>点选素材，在地图中点击放置。按住拖动可以画长平台、连续放水果。选择物件后可以拖动，拉右边缘可以改变宽度。物件重叠时按住 Alt 重复点击。</p>

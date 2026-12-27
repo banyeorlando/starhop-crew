@@ -18,7 +18,7 @@ test('五关旧存档的星星和用时迁移到对应的横向关卡', () => {
       records: [1, 2, 3, 2, 1].map((stars, i) => ({ stars, time: 31 + i })),
     }),
   )
-  assert.equal(save.records.length, 84)
+  assert.equal(save.records.length, 252)
   assert.deepEqual(
     save.records
       .filter((_, i) => levels[i].mode === 'trail' && stageIds[i].startsWith('base/'))

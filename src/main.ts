@@ -1,9 +1,15 @@
+import { prepareInstall } from './install.ts'
 import Phaser from 'phaser'
 import { preloadAssets, prepareAssets } from './art/assets.ts'
 import { preloadBay, prepareBay } from './art/bay/index.ts'
 import { asset } from './art/resources.ts'
+import { SaveSession } from './game/storage.ts'
 import { Voyage } from './game/voyage.ts'
 import { Expedition } from './expedition.ts'
+import { Fleet } from './game/fleet.ts'
+import { Frontier } from './frontier.ts'
+import { preloadFleet } from './art/fleet.ts'
+import type { Destination, Entry } from './hub.ts'
 import { home } from './art/home.ts'
 import { landscape } from './art/landscape.ts'
 import { Stage } from './art/stage.ts'
@@ -13,21 +19,41 @@ import type { Guide } from './game/guide.ts'
 import { Race, type ReplayKind } from './game/race.ts'
 import { TapeLibrary } from './game/replay.ts'
 import { TrialBook } from './game/duo.ts'
-import { keyboardCode, LAYOUT_KEY, PadEdges, readSettings, withKeys } from './game/devices.ts'
+import {
+  keyboardCode,
+  LAYOUT_KEY,
+  PadEdges,
+  readSettings,
+  withKeys,
+  nextScenery,
+  saveSettings,
+} from './game/devices.ts'
 import { OptionsMenu } from './options.ts'
 import { focusNeighbor } from './ui/options.ts'
 import { isHero } from './game/heroes.ts'
-import { levels, info, isMode, modes, type Mode, next } from './game/levels.ts'
+import { levels, info, isMode, modes, type Mode, next, chapter, onPage } from './game/levels.ts'
 import { clock, readSave, record, resume, remember, earned, SAVE_KEY, OLD_SAVE_KEY } from './game/profile.ts'
 import { type Run, STEP } from './game/run.ts'
+import { bindTouch, playfield, sizeTouch, touching, touchQuery } from './ui/touch.ts'
 import { HudClearance, viewport } from './ui/layout.ts'
-import { heartRow, levelHint, mission, screen, tools, type Screen } from './ui/screens.ts'
+import { heartRow, levelHint, modeHint, mission, screen, tools, type Screen } from './ui/screens.ts'
 import './ui/style.css'
 import './ui/voyage.css'
 import './ui/replay.css'
 import './ui/duo.css'
 import './ui/options.css'
+import './ui/frontier.css'
+import './ui/harbor.css'
+import './ui/infinite.css'
+import './ui/touch.css'
 
+// Landscape locking is an optional enhancement on mobile browsers.
+const screenOrientation = () =>
+  window.screen.orientation as
+    | (ScreenOrientation & {
+        lock?: (mode: 'landscape') => Promise<void>
+      })
+    | undefined
 const ui = document.querySelector<HTMLElement>('#ui')!
 const measure = (minWidth = 256) => viewport(window.innerWidth, window.innerHeight, minWidth)
 
@@ -54,11 +80,16 @@ class Adventure extends Phaser.Scene {
   private dirtySize = false
   private clearance = new HudClearance()
   private ready = false
+  private missingArt!: Set<string>
   private fromHonors: Screen = 'home'
   private reward?: Mode
   private expedition?: Expedition
+  private fleet?: Fleet
+  private frontier?: Frontier
   private voyage?: Voyage
-  private storage?: Storage
+  private storage?: SaveSession
+  private stale = false
+  private temporary = false
   private medals!: TrialBook
   private settings = readSettings(null)
   private options?: OptionsMenu
@@ -70,21 +101,33 @@ class Adventure extends Phaser.Scene {
     this.load.on('progress', (value: number) => {
       progress.value = value
     })
-    preloadAssets(this)
+    this.missingArt = preloadAssets(this)
     preloadBay(this)
+    preloadFleet(this)
     this.load.audio('abyss', asset('audio/abyss.mp3'))
     this.load.audio('duet', asset('audio/duet.mp3'))
   }
 
   create() {
+    if (this.missingArt.size) {
+      const panel = ui.querySelector<HTMLElement>('.loading')!
+      panel.querySelector('progress')?.remove()
+      panel.classList.add('interrupted')
+      panel
+        .querySelector('a')!
+        .insertAdjacentHTML('beforebegin', '<p role="alert">图片加载中断，请检查网络后重试。</p>')
+      this.scene.pause()
+      return
+    }
     prepareAssets(this)
     prepareBay(this)
     try {
-      this.storage = localStorage
-      this.profile = readSave(localStorage.getItem(SAVE_KEY) ?? localStorage.getItem(OLD_SAVE_KEY))
+      this.storage = new SaveSession(localStorage, () => queueMicrotask(() => this.syncProgress()))
+      this.profile = readSave(this.storage.getItem(SAVE_KEY) ?? this.storage.getItem(OLD_SAVE_KEY))
       this.index = resume(this.profile)
     } catch {
-      /* Private window. */
+      this.storage = undefined
+      this.temporary = true
     }
     this.audio = new AudioBus(this, this.profile.muted)
     this.library = new TapeLibrary(this.storage)
@@ -103,11 +146,37 @@ class Adventure extends Phaser.Scene {
     this.rebuild()
     this.show('home')
     this.bindInput()
+    gameReady?.()
   }
 
   private applySettings() {
+    sizeTouch(this.settings)
     this.registry.set('shake', this.settings.shake)
+    this.registry.set('scenery', this.settings.scenery)
     this.audio.mix(this.settings.music, this.settings.effects)
+  }
+
+  private syncProgress() {
+    if (this.stale || !this.storage) return
+    try {
+      if (!this.storage.changed()) return
+      if (this.mode === 'home' && !this.options && !this.expedition && !this.frontier) {
+        this.storage = new SaveSession(localStorage, () => queueMicrotask(() => this.syncProgress()))
+        this.restore()
+        this.audio.mute(this.profile.muted)
+        this.show('home')
+        return
+      }
+    } catch {
+      this.temporary = true
+      return
+    }
+    this.stale = true
+    this.audio.musicFor(false)
+    this.anims.pauseAll()
+    this.tweens.pauseAll()
+    ui.innerHTML = screen('sync', { profile: this.profile, index: this.index, fullscreen: false })
+    ui.querySelector<HTMLButtonElement>('[data-action="reload"]')?.focus()
   }
 
   private restore() {
@@ -117,21 +186,23 @@ class Adventure extends Phaser.Scene {
     this.medals = new TrialBook(this.storage)
     this.library = new TapeLibrary(this.storage)
     this.voyage = undefined
+    this.fleet = undefined
     this.rebuild()
   }
 
   private save() {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(this.profile))
+      this.storage?.setItem(SAVE_KEY, JSON.stringify(this.profile))
+      this.temporary = !this.storage
     } catch {
-      /* In-memory progress remains usable. */
+      this.temporary = true
     }
   }
 
   private rebuild() {
     this.tweens.killAll()
     for (const child of [...this.children.list]) child.destroy()
-    const view = measure(this.run && this.run.level.mode !== 'trail' ? this.run.level.width + 8 : 256)
+    const view = this.run ? playfield(this.run.level.mode !== 'trail' ? this.run.level.width + 8 : 256) : measure()
     this.scale.resize(view.width, view.height)
     this.cameras.main.setViewport(0, 0, view.width, view.height).setScroll(0, 0).setRoundPixels(true)
     this.sky = landscape(this, this.run?.level.theme ?? 8, view)
@@ -167,6 +238,8 @@ class Adventure extends Phaser.Scene {
         run: this.run,
         profile: this.profile,
         fullscreen: !!document.fullscreenElement,
+        southpaw: this.settings.southpaw,
+        temporary: this.temporary,
         cinema: this.race
           ? { best: !!this.race.best, last: this.race.watchable, racing: this.ghost, saved: this.race.saved }
           : undefined,
@@ -182,15 +255,28 @@ class Adventure extends Phaser.Scene {
   }
 
   private refreshTools() {
-    if (this.expedition) return this.expedition.render()
+    if (this.stale) return
     const bar = ui.querySelector('.tools')
-    if (bar)
-      bar.innerHTML = tools(
+    if (!bar) return
+    // A tool change must not discard a finger holding a direction or a skill.
+    const chart = bar.querySelector('[data-action="chart"]')?.outerHTML ?? ''
+    bar.innerHTML =
+      chart +
+      tools(
         this.profile.muted,
         !!document.fullscreenElement,
-        this.mode === 'play',
-        this.mode === 'home',
+        !!bar.querySelector('[data-action="pause"]'),
+        !!bar.querySelector('[data-action="options"]'),
       )
+  }
+
+  private browseChapter(page: number) {
+    const visible = onPage(this.index, page)
+    if (!visible.length) return
+    const saved = resume(this.profile, levels[this.index].mode)
+    this.index = visible.includes(saved) ? saved : visible[0]
+    this.show('levels')
+    ui.querySelector<HTMLButtonElement>('.choice.current')?.focus({ preventScroll: true })
   }
 
   private start(index: number) {
@@ -203,11 +289,11 @@ class Adventure extends Phaser.Scene {
     remember(this.profile, index)
     this.save()
     this.endDelay = 0
-    const touch = matchMedia('(any-pointer: coarse), (max-width: 510px), (max-height: 460px)').matches
+    const touch = touching()
     this.tip =
       index === 0
         ? touch
-          ? '左侧移动　右侧跳跃　可二段跳'
+          ? '按住方向键滑动换向　连按 ↑ 二段跳'
           : '<kbd>A</kbd> <kbd>D</kbd> 移动　<kbd>空格</kbd> 跳跃　再按一次二段跳'
         : this.run.level.tip
     this.tipUntil = 4.3
@@ -269,31 +355,112 @@ class Adventure extends Phaser.Scene {
     this.show('play')
   }
 
+  private harbor() {
+    const voyage = (this.voyage ??= new Voyage(this.profile.hero, this.storage))
+    this.fleet ??= new Fleet(this.profile, voyage.world.save, this.storage)
+    voyage.world.connect(this.fleet)
+    return { voyage, fleet: this.fleet }
+  }
+
+  private openHarbor(page: Entry, task?: string) {
+    const { fleet } = this.harbor()
+    this.pad.clear()
+    this.clearance.clear()
+    this.frontier = new Frontier(
+      {
+        scene: this,
+        ui,
+        audio: this.audio,
+        settings: this.settings,
+        actor: this.profile.hero,
+        backdrop: () => {
+          if (this.expedition) this.expedition.rebuild()
+          else this.rebuild()
+        },
+        exit: (place) => this.leaveHarbor(place),
+      },
+      fleet,
+      page,
+      task,
+    )
+  }
+  private leaveHarbor(place: Destination) {
+    this.frontier = undefined
+    this.harbor()
+    if (place === 'classic') {
+      this.expedition?.action('home')
+      this.rebuild()
+      this.show('modes')
+      return
+    }
+    if (place === 'quest' || place === 'bay') {
+      if (!this.expedition) this.action('expedition')
+      if (place === 'quest') this.expedition?.returnToSea(true)
+      else this.expedition?.returnToSea()
+      return
+    }
+    if (this.expedition) return this.expedition.returnToSea()
+    this.rebuild()
+    this.show('home')
+  }
+
   private action(action: string) {
+    if (this.stale) {
+      if (action === 'reload') location.reload()
+      return
+    }
     if (this.options) return this.options.action(action)
-    if (this.expedition && action !== 'full' && action !== 'sound') return this.expedition.action(action)
+    if (this.frontier && action !== 'sound' && action !== 'full') return this.frontier.action(action)
+    if (this.expedition && action === 'cycle-scenery') {
+      this.settings.scenery = nextScenery(this.settings.scenery)
+      this.applySettings()
+      saveSettings(this.settings, this.storage)
+      this.audio.cue('menu')
+      this.expedition.rebuild()
+      this.expedition.render()
+      ui.querySelector<HTMLButtonElement>('[data-action="cycle-scenery"]')?.focus({ preventScroll: true })
+      return
+    }
+    if (this.expedition && action !== 'full' && action !== 'sound' && action !== 'harbor')
+      return this.expedition.action(action)
     if (action !== 'sound' && action !== 'full') this.audio.cue('menu')
     switch (action) {
+      case 'phone':
       case 'options':
-        this.options = new OptionsMenu({
-          ui,
-          settings: this.settings,
-          store: this.storage,
-          apply: () => this.applySettings(),
-          restored: () => this.restore(),
-          exit: () => {
-            this.options = undefined
-            this.show('home')
+        this.options = new OptionsMenu(
+          {
+            ui,
+            settings: this.settings,
+            store: this.storage,
+            apply: () => this.applySettings(),
+            restored: () => this.restore(),
+            exit: () => {
+              this.options = undefined
+              this.show('home')
+            },
           },
-        })
+          action === 'phone' ? 'phone' : 'keys',
+        )
+        break
+      case 'infinite':
+      case 'harbor':
+        this.openHarbor(action === 'infinite' ? 'lobby' : 'port')
         break
       case 'expedition':
-        this.voyage ??= new Voyage(this.profile.hero, this.storage)
-        this.expedition = new Expedition(this, ui, this.audio, this.voyage, this.medals, this.settings, () => {
-          this.expedition = undefined
-          this.rebuild()
-          this.show('home')
-        })
+        this.expedition = new Expedition(
+          this,
+          ui,
+          this.audio,
+          this.harbor().voyage,
+          this.medals,
+          this.settings,
+          () => {
+            this.expedition = undefined
+            this.rebuild()
+            this.show('home')
+          },
+          (task) => this.openHarbor('port', task),
+        )
         break
       case 'last':
       case 'best':
@@ -403,25 +570,21 @@ class Adventure extends Phaser.Scene {
         break
       case 'sound':
         this.profile.muted = !this.profile.muted
-        this.sound.mute = this.profile.muted
-        if (this.expedition) {
-          this.save()
-          this.expedition.render()
-          break
-        }
-        this.audio.musicFor(
-          this.mode === 'play' || (this.mode === 'demo' && !this.demo?.paused),
-          this.run?.level.mode,
-        )
+        this.audio.mute(this.profile.muted)
         this.audio.cue('menu')
         this.save()
         this.refreshTools()
         break
       case 'full': {
-        const task = document.fullscreenElement
-          ? document.exitFullscreen()
-          : document.documentElement.requestFullscreen()
-        void task.catch(() => this.refreshTools())
+        if (document.fullscreenElement) void document.exitFullscreen().catch(() => this.refreshTools())
+        else if (document.fullscreenEnabled) {
+          void document.documentElement
+            .requestFullscreen()
+            .then(() => {
+              if (touching()) return screenOrientation()?.lock?.('landscape')
+            })
+            .catch(() => this.refreshTools())
+        }
         break
       }
       default: {
@@ -440,6 +603,7 @@ class Adventure extends Phaser.Scene {
             this.show('honors')
           }
         }
+        if (action.startsWith('chapter-')) this.browseChapter(Number(action.slice(8)))
         if (action.startsWith('level-')) this.start(Number(action.slice(6)))
         if (action.startsWith('hero-')) {
           const id = action.slice(5)
@@ -485,7 +649,7 @@ class Adventure extends Phaser.Scene {
       (e) => {
         const button = (e.target as Element).closest<HTMLButtonElement>('button[data-action]')
         if (button && !button.disabled) {
-          button.blur()
+          if (!this.frontier) button.blur()
           const action = button.dataset.action!
           this.action(action === 'home' && this.mode === 'honors' ? this.fromHonors : action)
         }
@@ -493,11 +657,11 @@ class Adventure extends Phaser.Scene {
       options,
     )
     const choose = (e: Event) => {
-      if (this.expedition) return
+      if (this.expedition || this.frontier) return
       const mode = (e.target as Element).closest<HTMLElement>('[data-mode]')?.dataset.mode
       if (mode)
         document.getElementById('mode-hint')!.textContent = isMode(mode)
-          ? info[mode].intro
+          ? modeHint(mode)
           : '查看进度，解锁七种星光尾迹'
       const el = (e.target as Element).closest<HTMLElement>('[data-index]')
       if (el)
@@ -505,47 +669,42 @@ class Adventure extends Phaser.Scene {
     }
     ui.addEventListener('focusin', choose, options)
     ui.addEventListener('pointerover', choose, options)
-    ui.addEventListener(
-      'pointerdown',
-      (e) => {
-        const button = (e.target as Element).closest<HTMLElement>('[data-pad]')
-        if (!button || (!this.expedition && this.mode !== 'play')) return
-        e.preventDefault()
-        button.setPointerCapture(e.pointerId)
-        if (this.expedition) return this.expedition.press('touch-' + e.pointerId, button.dataset.pad!)
+    const fingers = bindTouch(ui, listener.signal, (key, down) => {
+      const id = 'touch-' + key
+      if (!down) {
+        this.pad.release(id)
+        this.frontier?.release(id)
+        this.expedition?.release(id)
+      } else if (this.frontier) this.frontier.press(id, key)
+      else if (this.expedition) this.expedition.press(id, key)
+      else if (this.mode === 'play') {
         this.ready = false
-        this.pad.press('touch-' + e.pointerId, button.dataset.pad as Button)
-      },
-      options,
-    )
-    for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
-      ui.addEventListener(
-        name,
-        (e) => {
-          this.pad.release('touch-' + e.pointerId)
-          this.expedition?.release('touch-' + e.pointerId)
-        },
-        options,
-      )
-    }
+        this.pad.press(id, key as Button)
+      }
+    })
     window.addEventListener('keydown', (e) => this.keydown(e), options)
     window.addEventListener(
       'keyup',
       (e) => {
         this.pad.release(e.code)
+        this.frontier?.release(e.code)
         this.expedition?.release(e.code)
       },
       options,
     )
-    window.addEventListener(
-      'resize',
-      () => {
-        this.dirtySize = true
-      },
-      options,
-    )
+    const resize = () => {
+      sizeTouch(this.settings)
+      this.dirtySize = true
+    }
+    window.addEventListener('resize', resize, options)
+    matchMedia(touchQuery).addEventListener('change', resize, options)
     document.addEventListener('fullscreenchange', () => this.refreshTools(), options)
+    window.addEventListener('storage', () => this.syncProgress(), options)
+    window.addEventListener('pageshow', () => this.syncProgress(), options)
     const interrupt = () => {
+      if (this.stale) return
+      fingers.clear()
+      if (this.frontier) return this.frontier.interrupt()
       if (this.expedition) return this.expedition.interrupt()
       this.pad.clear()
       if (this.demo) {
@@ -554,10 +713,20 @@ class Adventure extends Phaser.Scene {
         this.show('pause')
     }
     window.addEventListener('blur', interrupt, options)
+    window.addEventListener('pagehide', interrupt, options)
+    matchMedia('(orientation: landscape)').addEventListener(
+      'change',
+      () => {
+        if (touching()) interrupt()
+        resize()
+      },
+      options,
+    )
     document.addEventListener(
       'visibilitychange',
       () => {
         if (document.hidden) interrupt()
+        else this.syncProgress()
       },
       options,
     )
@@ -565,12 +734,18 @@ class Adventure extends Phaser.Scene {
   }
 
   private keydown(e: KeyboardEvent) {
-    if (e.ctrlKey || e.metaKey || e.altKey) return
+    if (this.stale || e.ctrlKey || e.metaKey || e.altKey) return
     if (this.options) return this.options.key(e)
     const key = keyboardCode(this.settings, e.code)
+    if (this.frontier && key !== 'KeyM') return this.frontier.keyboard(e, key)
     if (this.expedition && key !== 'KeyM') return this.expedition.keyboard(e, key)
     const move = bindings[key]
     if (e.target instanceof HTMLButtonElement && (key === 'Enter' || key === 'Space')) return
+    if (this.mode === 'levels' && (key === 'PageUp' || key === 'PageDown')) {
+      e.preventDefault()
+      this.browseChapter(chapter(this.index) + (key === 'PageUp' ? -1 : 1))
+      return
+    }
     if (key === 'Escape' || key === 'KeyP') {
       if (e.repeat) return
       if (this.demo) this.stopDemo()
@@ -600,7 +775,7 @@ class Adventure extends Phaser.Scene {
       e.preventDefault()
       switch (this.mode) {
         case 'home':
-          this.action('expedition')
+          ui.querySelector<HTMLButtonElement>('.launchpad .primary')?.click()
           break
         case 'help':
           this.action('modes')
@@ -622,11 +797,12 @@ class Adventure extends Phaser.Scene {
           this.action(next(this.index) !== undefined ? 'next' : 'levels')
           break
         case 'levels':
-          this.start(resume(this.profile, levels[this.index].mode))
+          ui.querySelector<HTMLButtonElement>('.choice.current')?.click()
           break
       }
     } else if (key.startsWith('Arrow') && this.mode !== 'play') {
       e.preventDefault()
+      if (this.mode === 'levels' || this.mode === 'home') return focusNeighbor(ui, key)
       const items = [
         ...ui.querySelectorAll<HTMLButtonElement>(
           '.mode-card,.choice:enabled, .hero-card, .button:not(.square),.medal:enabled',
@@ -638,15 +814,7 @@ class Adventure extends Phaser.Scene {
         items.filter((b) => b.offsetTop === items[0].offsetTop && b.parentElement === items[0].parentElement)
           .length || 1
       const step = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : key === 'ArrowUp' ? -columns : columns
-      const first =
-        this.mode === 'levels'
-          ? Math.max(
-              0,
-              items.findIndex((b) => b.classList.contains('current')),
-            )
-          : this.mode === 'modes'
-            ? modes.indexOf(this.profile.active)
-            : 0
+      const first = this.mode === 'modes' ? modes.indexOf(this.profile.active) : 0
       items[current < 0 ? first : (current + step + items.length) % items.length]?.focus()
     }
   }
@@ -660,7 +828,7 @@ class Adventure extends Phaser.Scene {
       if (node.textContent !== value) node.textContent = value
     }
     text('fruit-count', String(r.collected.size))
-    const remaining = r.limit ? Math.ceil(Math.max(0, r.limit - r.elapsed)) : r.elapsed
+    const remaining = r.limit ? Math.ceil(Math.max(0, r.limit - r.clockTime)) : r.clockTime
     text('time', clock(remaining))
     document.getElementById('time')!.classList.toggle('urgent', !!r.limit && remaining <= 5)
     const lives = document.getElementById('hearts')!
@@ -703,9 +871,11 @@ class Adventure extends Phaser.Scene {
     const id = 'pad-' + key
     if (!down) {
       this.pad.release(id)
+      this.frontier?.release(id)
       this.expedition?.release(id)
       return
     }
+    if (this.frontier) return this.frontier.gamepad(key, id)
     if (this.expedition?.controlling || this.expedition?.watching || (this.expedition && key === 'Tab'))
       return this.expedition.gamepad(key, id)
     if (!this.expedition && this.mode === 'play') {
@@ -777,12 +947,15 @@ class Adventure extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
+    if (this.stale) return
     this.pollGamepad()
     if (this.dirtySize) {
       this.dirtySize = false
-      if (this.expedition) this.expedition.rebuild()
+      if (this.frontier) this.frontier.rebuild()
+      else if (this.expedition) this.expedition.rebuild()
       else this.rebuild()
     }
+    if (this.frontier) return this.frontier.update(Math.min(0.066, delta / 1000))
     if (this.expedition) return this.expedition.update(Math.min(0.066, delta / 1000))
     if (this.mode === 'pause' || this.demo?.paused) return
     const dt = Math.min(0.066, delta / 1000)
@@ -857,6 +1030,7 @@ class Adventure extends Phaser.Scene {
   }
 }
 
+const gameReady = prepareInstall()
 const view = measure()
 new Phaser.Game({
   type: Phaser.AUTO,

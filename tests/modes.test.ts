@@ -6,15 +6,17 @@ import { classic } from '../src/game/classic.ts'
 import { Run } from '../src/game/run.ts'
 import { Guide } from '../src/game/guide.ts'
 
-test('每种模式各有四档共十二关，七组编号独立，下一关不会串到别的模式', () => {
-  assert.equal(map.levels.length, 84)
-  assert.equal(new Set(map.levels.map((l) => l.name)).size, 84)
-  assert.equal(new Set(map.stageIds).size, 84)
+test('每种模式各有三页共三十六关，七组编号独立，下一关不会串到别的模式', () => {
+  assert.equal(map.levels.length, 252)
+  assert.equal(new Set(map.levels.map((l) => l.name)).size, 252)
+  assert.equal(new Set(map.stageIds).size, 252)
   for (const mode of map.modes) {
     const group = map.byMode[mode]
-    assert.equal(group.length, 12)
+    assert.equal(group.length, 36)
     for (const [rank, i] of group.entries()) {
       assert.equal(map.rank(i), rank)
+      assert.equal(map.numberInMode(i), String(rank + 1).padStart(2, '0'))
+      if (rank < 12) assert.equal(i, map.modes.indexOf(mode) * 12 + rank)
       assert.equal(map.next(i), group[rank + 1])
       assert.equal(map.levels[i].mode, mode)
     }
@@ -30,7 +32,7 @@ test('十五关存档按关卡来源迁移，不会把成绩给同位置的新�
       records: classic.map((_, i) => ({ stars: (i % 3) + 1, time: 24 + i })),
     }),
   )
-  assert.equal(data.records.length, 84)
+  assert.equal(data.records.length, 252)
   for (const [i, l] of classic.entries()) {
     const index = map.levels.findIndex((x) => x.name === l.name)
     assert.equal(data.records[index].stars, (i % 3) + 1)

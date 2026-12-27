@@ -1,9 +1,11 @@
-import { actions, keyName, names, type Settings, type Action } from '../game/devices.ts'
+import { actions, keyName, names, sceneryNames, type Settings, type Action } from '../game/devices.ts'
 import { square } from './screens.ts'
 import { icon } from './icons.ts'
+import { asset } from '../art/resources.ts'
+import { installation } from '../install.ts'
 
-export type TabName = 'keys' | 'mix' | 'backup'
-export const tabs = { keys: '操作', mix: '声音与画面', backup: '存档与录像' }
+export const tabs = { keys: '操作', phone: '手机畅玩', mix: '声音与画面', backup: '存档与录像' }
+export type TabName = keyof typeof tabs
 const escape = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 function help(settings: Settings, editing?: Action) {
   return `<div class="option-actions">${actions.map((k) => `<button data-action="bind-${k}" aria-pressed="${editing === k}">${names[k]}<kbd>${editing === k ? '…' : keyName(settings, k)}</kbd></button>`).join('')}</div>
@@ -21,11 +23,41 @@ function mixer(p: Settings) {
  <input type="range" id="${id}" min="0" max="100" step="5" value="${p[id]}"><output for="${id}">${p[id]}%</output></label>`,
     )
     .join('')}
- <button data-action="shake" aria-pressed="${p.shake}">镜头震动<span>${p.shake ? '开' : '关'}</span></button></div>
- <p>音量分别控制曲目与操作音效，快捷键 M 可一键静音。</p>`
+ <button data-action="shake" aria-pressed="${p.shake}">镜头震动<span>${p.shake ? '开' : '关'}</span></button>
+ <div class="scenery-picker" role="group" aria-label="关卡背景">关卡背景
+ ${Object.entries(sceneryNames)
+   .map(
+     ([id, title]) => `<button data-action="scenery-${id}" aria-pressed="${p.scenery === id}">${title}</button>`,
+   )
+   .join('')}</div></div>
+ <p>${p.scenery === 'soft' ? '淡化远处建筑和机械，突出角色、机关与落脚点。' : p.scenery === 'simple' ? '隐藏远征中的装饰建筑和机械，减少飘落特效。' : '保留完整的建筑、机械和环境动效。'}</p>`
+}
+function phone(p: Settings) {
+  const mode = { auto: '自动', on: '显示', off: '隐藏' }
+  return `<div class="phone-grid">
+    <div class="phone-qr">
+      <img src="${asset('objects/scan.png')}" alt="星跃小队网页版二维码">
+      <b>手机扫码开玩</b>
+    </div>
+    <div class="phone-controls">
+      <div class="touch-picker" role="group" aria-label="触屏按键">触屏按键
+      ${Object.entries(mode)
+        .map(
+          ([id, label]) => `<button data-action="touch-${id}" aria-pressed="${id === p.touch}">${label}</button>`,
+        )
+        .join('')}</div>
+      <div class="phone-switches">
+        <button data-action="large" aria-pressed="${p.large}">按键大小 <span>${p.large ? '大' : '标准'}</span></button>
+        <button data-action="southpaw" aria-pressed="${p.southpaw}">方向键 <span>${p.southpaw ? '右侧' : '左侧'}</span></button>
+      </div>
+      <p>${p.touch === 'off' ? '触屏按键已隐藏，游玩时请连接键盘或手柄。' : '建议横屏。按住方向键滑动换向，另一只手点 ↑ 跳跃。'}</p>
+      <div id="installation" role="status">${installation()}</div>
+    </div>
+  </div>
+  <p class="phone-note">进度保存在本机。换设备时可在「存档与录像」导出和导入。</p>`
 }
 function backup(preview: boolean) {
-  return `<p>把进度带到另一台设备，包括经典成绩和最佳录像、海湾探索、试炼勋章与尾迹。工坊草稿从工坊单独导出。</p>
+  return `<p>把进度带到另一台设备，包括经典成绩和最佳录像、海湾探索、试炼勋章、港口建设与无限冒险。工坊草稿从工坊单独导出。</p>
  <div class="save-actions"><button class="bay-mini" data-action="save-file">${icon('flag')}导出存档</button>
  <button class="bay-mini" data-action="load-file">${icon('replay')}导入存档</button>
  <input type="file" accept=".json,application/json" id="progress-file" hidden></div>
@@ -34,7 +66,7 @@ function backup(preview: boolean) {
 export function optionsView(settings: Settings, tab: TabName, editing?: Action, notice = '', preview = false) {
   return `<div class="veil"><section class="dialog preferences" role="dialog" aria-label="游戏设置">${square('home', '返回首页', 'close')}<h2>游戏设置</h2>
    <div class="trial-toggle option-tabs">${(Object.keys(tabs) as TabName[]).map((k) => `<button data-action="option-${k}" aria-pressed="${k === tab}">${tabs[k]}</button>`).join('')}</div>
-   <div class="option-body">${tab === 'keys' ? help(settings, editing) : tab === 'mix' ? mixer(settings) : backup(preview)}
+   <div class="option-body">${tab === 'keys' ? help(settings, editing) : tab === 'phone' ? phone(settings) : tab === 'mix' ? mixer(settings) : backup(preview)}
    <p class="option-notice" role="status">${escape(notice)}</p>
    </div></section></div>`
 }

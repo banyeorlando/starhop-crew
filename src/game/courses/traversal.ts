@@ -2,6 +2,9 @@ import { classicEntry } from '../classic.ts'
 import type { CourseEntry } from '../schema.ts'
 import * as trail from './travelTrails.ts'
 import * as tower from './travelTowers.ts'
+import { spires } from './travelSpires.ts'
+import { coasts } from './travelCoasts.ts'
+import { longRoutes } from './travelLongRoutes.ts'
 import { travelRoutes } from './travelRoutes.ts'
 
 export const trails: CourseEntry[] = [
@@ -17,6 +20,7 @@ export const trails: CourseEntry[] = [
   { level: trail.substation, route: travelRoutes.substation },
   { level: trail.caldera, route: travelRoutes.caldera },
   { level: trail.thunderRun, route: travelRoutes.thunderRun },
+  ...coasts.map((level) => ({ level, route: longRoutes[level.name] })),
 ]
 
 export const towers: CourseEntry[] = [
@@ -32,4 +36,5 @@ export const towers: CourseEntry[] = [
   { level: tower.cyclone, route: travelRoutes.cyclone },
   { level: tower.pendulum, route: travelRoutes.pendulum },
   { level: tower.zenith, route: travelRoutes.zenith },
+  ...spires.map((level) => ({ level, route: longRoutes[level.name] })),
 ]

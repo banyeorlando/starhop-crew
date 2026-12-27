@@ -1,0 +1,99 @@
+:root {
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  -webkit-text-size-adjust: 100%;
+}
+.touch {
+  display: none;
+}
+[data-touch] .touch {
+  position: absolute;
+  inset: auto var(--pad-inset) var(--pad-base);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+}
+.touch div {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--pad-gap);
+}
+.touch .auxiliary:empty {
+  display: none;
+}
+[data-southpaw] .touch,
+[data-southpaw] .touch :is(.movement, .art-buttons, .auxiliary, .leap) {
+  flex-direction: row-reverse;
+}
+[data-stacked] .touch :is(.movement, .art-buttons) {
+  flex-direction: column;
+  align-items: center;
+}
+[data-stacked] .arrows {
+  order: 1;
+}
+.touch button {
+  --fill: #203563df;
+  --lip: #101c3c;
+  --edge: #c3d9ff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  -webkit-touch-callout: none;
+  pointer-events: auto;
+  touch-action: none;
+  width: var(--pad-unit);
+  height: var(--pad-unit);
+  padding-bottom: 3px;
+  font-size: clamp(14px, calc(var(--pad-unit) * 0.31), 22px);
+  color: white;
+  text-shadow: 0 2px #182043;
+  background: linear-gradient(#ffffff17 0 45%, transparent 45%), var(--fill);
+  border: 2px solid var(--edge);
+  clip-path: var(--cut);
+  box-shadow:
+    inset 0 -5px var(--lip),
+    inset 0 3px #ffffff33;
+}
+.touch .icon {
+  width: 52%;
+  height: 52%;
+}
+.touch [data-pad='drop'] .icon {
+  transform: rotate(180deg);
+}
+.touch :is(.arrows button, [data-pad='jump']) {
+  width: var(--pad-main);
+  height: var(--pad-main);
+}
+.touch [data-pad='jump'] {
+  --fill: #ffbc37;
+  --lip: #cd5725;
+  --edge: #fff7ae;
+  color: #372341;
+}
+.touch [data-pad='skill'] {
+  --fill: #5c50baed;
+  --lip: #2d2870;
+  --edge: #d6cdff;
+}
+.touch button.usable {
+  --fill: #128779;
+  --edge: #91fff5;
+}
+.touch button.recording {
+  --fill: #ad2557;
+  --edge: #ffb2c9;
+}
+.touch button.empty {
+  opacity: 0.55;
+}
+.touch button.held {
+  --fill: #27866d;
+  --edge: #c6ffae;
+  color: white;
+  transform: translateY(2px);
+  box-shadow: inset 0 3px #10384988;
+}

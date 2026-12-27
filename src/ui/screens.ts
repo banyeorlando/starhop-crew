@@ -1,14 +1,18 @@
+import { touchControls } from './touch.ts'
 import { asset, portable } from '../art/resources.ts'
 import { heroes } from '../game/heroes.ts'
 import {
-  byMode,
   info,
   levels,
   modeNames,
   modes,
   next,
   numberInMode,
-  ranks,
+  byMode,
+  chapters,
+  chapter,
+  chapterRanks,
+  onPage,
   timeLimit,
   type Mode,
 } from '../game/levels.ts'
@@ -17,6 +21,7 @@ import { type Profile, clock, earned, resume, totals, TRAIL_STARS } from '../gam
 import { icon, type Icon } from './icons.ts'
 
 export type Screen =
+  | 'sync'
   | 'home'
   | 'heroes'
   | 'honors'
@@ -34,6 +39,8 @@ export interface Model {
   index: number
   run?: Run
   fullscreen: boolean
+  southpaw?: boolean
+  temporary?: boolean
   reward?: Mode
   cinema?: { last: boolean; best: boolean; racing: boolean; saved: boolean }
   exercise?: boolean
@@ -83,10 +90,15 @@ function home(profile: Profile) {
     <button class="collection" aria-label="小队荣誉" data-action="honors">${icon('star')}${sum}${icon('crown')}${crowns}</button></div>
     <div class="home">
       <h1><img src="${asset('scenery/title.png')}" alt="STARHOP CREW"><i></i><i></i><i></i><i></i></h1>
-      ${button('expedition', '群岛远征', 'anchor', 'primary embark-button')}
-      <div class="arcade-links">${button('modes', '选择模式', 'levels', 'secondary')}
-      ${button('start', text, profile.trial ? 'crown' : 'play', 'secondary ' + (continued ? 'continue' : ' '))}</div>
+      <div class="launchpad">
+      ${button('modes', '经典模式', 'levels', 'primary')}
+      ${button('infinite', '无限冒险', 'infinity', 'ocean')}
+      ${button('expedition', '群岛远征', 'anchor', 'secondary')}
+      ${button('harbor', '晨星港', 'harbor', 'secondary')}
+      </div>
+      <button class="quick-play" data-action="start">${icon(profile.trial ? 'crown' : 'play')}${text}</button>
     </div>
+    <button class="phone-link" data-action="phone">${icon('phone')}手机畅玩</button>
     <button class="how" data-action="help">${icon('gamepad')}操作说明</button>
     <a class="workshop-link" href="${portable ? 'STARHOP-WORKSHOP.html' : 'workshop.html'}" target="_blank" rel="noopener">${icon('workshop')}关卡工坊</a>`
 }
@@ -116,6 +128,10 @@ function poster(i: number) {
   return `<i class="poster" style="background-image:url('${asset('scenery/modes.png')}');background-position:0 ${(i * 100) / 7}%"></i>`
 }
 
+export function modeHint(mode: Mode) {
+  return byMode[mode].length + ' 关 · ' + info[mode].intro
+}
+
 function modeList(profile: Profile) {
   const cards = modes
     .map((mode, i) => {
@@ -124,7 +140,7 @@ function modeList(profile: Profile) {
        style="--mode-color:${info[mode].color}" data-mode="${mode}" title="${info[mode].intro}">
        ${poster(i)}
        <span class="card-body"><strong>${info[mode].name}</strong>
-       <span class="card-score">${icon('star')}${stats.stars}/36 ${icon('crown')}${stats.crowns}</span></span>
+       <span class="card-score">${icon('star')}${stats.stars}/${stats.count * 3} ${icon('crown')}${stats.crowns}</span></span>
     </button>`
     })
     .join('')
@@ -135,7 +151,7 @@ function modeList(profile: Profile) {
        ${poster(7)}<span class="card-body"><strong>小队荣誉</strong>
        <span class="card-score">尾迹　${modes.filter((m) => earned(profile, m)).length} / 7</span></span>
      </button></div>
-     <p id="mode-hint" class="muted">${info[profile.active].intro}</p>`,
+     <p id="mode-hint" class="muted">${modeHint(profile.active)}</p>`,
     'home',
     'mode-dialog',
   )
@@ -149,7 +165,7 @@ function honors(profile: Profile) {
       const points = totals(profile, mode)
       return `<button class="medal" data-action="dust-${mode}" ${collectible ? '' : 'disabled'} aria-pressed="${profile.dust === mode}"
         style="--trail:${info[mode].color}">
-      ${poster(i)}<span>${info[mode].name}<small>通过 ${points.cleared}/12</small></span>
+      ${poster(i)}<span>${info[mode].name}<small>通过 ${points.cleared}/${points.count}</small></span>
       <span class="tally">${icon('star')}${points.stars} ${icon('crown')}${points.crowns}</span>
       <span class="award">${collectible ? icon('star') : icon('lock')}${info[mode].trail}</span>
       <small>${!collectible ? points.stars + '/' + TRAIL_STARS : profile.dust === mode ? '卸下' : '装备'}</small>
@@ -178,10 +194,20 @@ export function levelHint(profile: Profile, i: number) {
 
 function levelList(profile: Profile, index: number) {
   const mode = levels[index].mode
-  const current = resume(profile, mode)
-  const line = byMode[mode]
+  const page = chapter(index)
+  const line = onPage(index, page)
+  const saved = resume(profile, mode)
+  const current = line.includes(saved) ? saved : index
   const score = totals(profile, mode)
-  const grid = ranks
+  const tabs = chapters
+    .map((title, i) => {
+      const group = onPage(index, i)
+      if (!group.length) return ''
+      const label = numberInMode(group[0]) + '–' + numberInMode(group.at(-1)!)
+      return `<button data-action="chapter-${i}" aria-pressed="${i === page}">${title} <span>${label}</span></button>`
+    })
+    .join('')
+  const grid = chapterRanks[page]
     .map((label, idx) => {
       const tiles = line
         .slice(idx * 3, idx * 3 + 3)
@@ -205,8 +231,9 @@ function levelList(profile: Profile, index: number) {
     <div class="trial-toggle" role="group" aria-label="挑战规则">
       <button data-action="normal" aria-pressed="${!profile.trial}">普通</button>
       <button data-action="trial" aria-pressed="${profile.trial}">${icon('crown')}星冠挑战</button>
-    </div><span class="tally">${icon('star')} ${score.stars} / 36　${icon('crown')} ${score.crowns} / 12</span></div>
+    </div><span class="tally">${icon('star')} ${score.stars} / ${score.count * 3}　${icon('crown')} ${score.crowns} / ${score.count}</span></div>
     <p class="brief">${profile.trial ? '一颗心 · 必须在限时内收齐水果并抵达终点' : info[mode].intro}</p>
+    <div class="chapter-tabs" role="group" aria-label="选择篇章">${tabs}</div>
     <div class="choices">${grid}</div>
     <div class="level-footer" id="level-hint">${levelHint(profile, current)}</div>`,
     'modes',
@@ -236,7 +263,7 @@ export function mission(r: Run): [string, number] {
       return ['清场 ' + cleared + '/' + r.enemies.length, cleared / r.enemies.length]
     }
     case 'survive':
-      return ['生存 ' + Math.ceil(l.duration - r.elapsed) + ' 秒', r.elapsed / l.duration]
+      return ['生存 ' + Math.ceil(l.duration - r.clockTime) + ' 秒', r.elapsed / l.duration]
     case 'boss': {
       const boss = r.enemies[0]
       const hint = boss.guarded ? '护盾' : boss.stunnedUntil > r.elapsed ? '受击' : '快踩'
@@ -245,15 +272,16 @@ export function mission(r: Run): [string, number] {
   }
 }
 
-function help() {
+function help(southpaw = false) {
   return modal(
     '操作说明',
     `<div class="guide">
-    <p class="touch-help">左侧控制方向，右侧跳跃</p>
+    <p class="touch-help">${southpaw ? '右侧移动，左侧跳跃' : '左侧移动，右侧跳跃'}</p>
+    <p class="touch-help">按住方向键滑动换向，建议横屏</p>
     <p class="key-help"><kbd>A</kbd><kbd>D</kbd> 或 <kbd>←</kbd><kbd>→</kbd><span>左右移动</span></p>
     <p class="key-help"><kbd>空格</kbd> 或 <kbd>W</kbd><span>跳跃</span></p>
     <p>空中再跳一次<span>二段跳</span></p>
-    <p class="touch-help">按下箭头可穿过浮台</p>
+    <p class="touch-help">点 ↑ 跳跃，点 ↓ 下穿浮台</p>
     <p class="key-help"><kbd>S</kbd> 或 <kbd>↓</kbd><span>下穿浮台</span></p>
     <p class="key-help"><kbd>Esc</kbd> 暂停　<kbd>R</kbd><span>重新挑战</span></p>
     <p class="key-help"><kbd>Q</kbd> 换人　<kbd>X</kbd> 技能<span><kbd>C</kbd> 回声　<kbd>E</kbd> 互动</span></p>
@@ -282,12 +310,7 @@ function hud(run: Run, index: number, demo = false, model?: Model) {
       <button data-action="hold">${review?.paused ? '播放' : '暂停'}</button><button data-action="seek-right" aria-label="前进两秒">+2s</button>
       <button data-action="speed" aria-label="示范速度">${review?.speed ?? 1}×</button>
       <button data-action="practice">接管练习</button><button data-action="back">返回 ${icon('back')}</button></div></div>`
-        : `<div class="touch">
-      <button aria-label="左移" data-pad="left">${icon('back')}</button>
-      <button aria-label="右移" data-pad="right">${icon('right')}</button>
-      <button aria-label="下穿浮台" data-pad="drop">${icon('jump')}</button>
-      <button aria-label="跳跃" data-pad="jump">${icon('jump')}</button>
-    </div><output class="tip"></output>
+        : `${touchControls('classic')}<output class="tip"></output>
     ${
       model?.exercise
         ? '<button class="trial-chip" data-action="return-tape">分段练习 · 返回录像</button>'
@@ -348,8 +371,9 @@ function results(won: boolean, model: Model) {
       <div class="stats"><span class="${fruit === total ? 'done' : ''}">水果 ${fruit}/${total}</span>
       <span class="${run.hearts === run.maxHearts ? 'done' : ''}">${run.hearts === run.maxHearts ? '全程无伤' : '受伤 ' + (run.maxHearts - run.hearts) + ' 次'}</span></div>
       ${won ? '<p class="best">用时 ' + clock(run.elapsed, true) + '　最佳 ' + clock(best, true) + '</p>' : ''}
+      ${model.temporary ? '<p class="save-warning">进度仅在本页保留，请检查存储空间。</p>' : ''}
       ${reward ? '<div class="unlocked">解锁新尾迹 · ' + info[reward].trail + '</div>' : ''}
-      ${won && last ? '<p class="best">' + info[mode].name + '　' + progress.cleared + ' / 12</p>' : ''}
+      ${won && last ? '<p class="best">' + info[mode].name + '　' + progress.cleared + ' / ' + progress.count + '</p>' : ''}
     </div>${primary}
     ${won ? '' : button('demo', '通关示范', 'play', 'secondary')}
     ${reviewButtons(model, won ? 'finished' : 'lost')}
@@ -362,6 +386,11 @@ export function screen(name: Screen, model: Model) {
   const { profile, fullscreen, index, run } = model
   const bar = `<div class="tools">${tools(profile.muted, fullscreen, name === 'play', name === 'home')}</div>`
   switch (name) {
+    case 'sync':
+      return modal(
+        '存档已更新',
+        `<p>另一窗口保存了新进度。</p><p>载入后可从最近的关卡或房间继续。</p>${button('reload', '载入存档', 'replay', 'primary')}`,
+      )
     case 'home':
       return bar + home(profile)
     case 'heroes':
@@ -369,7 +398,7 @@ export function screen(name: Screen, model: Model) {
     case 'honors':
       return honors(profile)
     case 'help':
-      return help()
+      return help(model.southpaw)
     case 'modes':
       return modeList(profile)
     case 'levels':

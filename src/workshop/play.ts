@@ -7,11 +7,12 @@ import { bindings, ControlsPad, type Button } from '../game/controls.ts'
 import { clock } from '../game/profile.ts'
 import { STEP } from '../game/run.ts'
 import { mission } from '../ui/screens.ts'
-import { viewport } from '../ui/layout.ts'
+import { bindTouch, playfield, sizeTouch, touching } from '../ui/touch.ts'
+import { LAYOUT_KEY, readSettings } from '../game/devices.ts'
 import { drawZones, type Incident } from './overlay.ts'
 import { type Project } from './project.ts'
 import { Session } from './session.ts'
-import { button, escape, mark } from './ui.ts'
+import { button, escape, mark, previewControls } from './ui.ts'
 
 let zone: HTMLElement
 let host: HTMLElement
@@ -28,6 +29,7 @@ let exitPreview: (incidents: Incident[], enabled: boolean) => void
 
 class Preview extends Phaser.Scene {
   private stage?: Stage
+  private missingArt!: Set<string>
   private sky?: ReturnType<typeof landscape>
   private bus!: AudioBus
   private current?: Session
@@ -40,9 +42,16 @@ class Preview extends Phaser.Scene {
       const bar = ui.querySelector('progress')
       if (bar) bar.value = value
     })
-    preloadAssets(this)
+    this.missingArt = preloadAssets(this)
   }
   create() {
+    if (this.missingArt.size) {
+      this.game.destroy(true)
+      engine = undefined
+      if (session)
+        ui.innerHTML = `<div class="result"><section>图片加载中断，请联网后再试。${button('run-back', '返回编辑')}</section></div>`
+      return
+    }
     prepareAssets(this)
     this.bus = new AudioBus(this, muted)
     scene = this
@@ -53,10 +62,10 @@ class Preview extends Phaser.Scene {
     const s = this.current!
     this.lastSize = host.clientWidth + '/' + host.clientHeight
     const { level } = s.run
-    const view = viewport(
+    const view = playfield(
+      level.mode === 'trail' ? 256 : level.width + 8,
       Math.max(240, host.clientWidth),
       Math.max(128, host.clientHeight),
-      level.mode === 'trail' ? 256 : level.width + 8,
     )
     this.tweens.killAll()
     for (const child of [...this.children.list]) child.destroy()
@@ -107,19 +116,16 @@ class Preview extends Phaser.Scene {
       this.anims.resumeAll()
       this.tweens.resumeAll()
     }
-    const controls = s.replay
-      ? button('run-speed', s.speed + '×')
-      : `<div id="touch">
-      <div>${button('left', '', 'back', '', '左移')}${button('right', '', 'right', '', '右移')}</div>
-      <div>${button('drop', '', 'jump', '', '下穿浮台')}${button('jump', '', 'jump', '', '跳跃')}</div>
-    </div>`
+    const controls = s.replay ? button('run-speed', s.speed + '×') : ''
+    const tip = touching() ? '滑动换向 · 连按 ↑ 二段跳 · ↓ 下穿' : '移动或跳跃开始 · 空格二段跳 · S 下穿'
     ui.innerHTML = `<canvas id="play-zones" aria-hidden="true" ${sensors ? '' : 'hidden'}></canvas><header>
       <div class="play-status"><b>${s.replay ? '录像' : '试玩'}</b><span id="run-hp"></span><span id="run-fruit"></span><span id="run-objective"></span><time id="run-clock"></time></div>
       <div class="group">${controls}${button('run-sensors', '', 'reticle', 'quiet', '判定辅助 · B')}${button('run-sound', '', muted ? 'muted' : 'sound', 'quiet', muted ? '开启声音' : '静音')}
       ${button('run-pause', '', s.paused ? 'play' : 'pause', 'quiet', s.paused ? '继续 · P' : '暂停 · P', s.done)}
       ${button('run-retry', '', 'restart', 'quiet', '重试 · R')}${button('run-back', '返回编辑', 'back', '', '返回编辑 · Esc')}</div>
       </header>
-      <div id="run-tip"><strong>${escape(run.level.name)}</strong>${run.level.tip ? ' · ' + escape(run.level.tip) : ''}<p>移动或跳跃开始 · 空格二段跳 · S 下穿</p></div>
+      <div id="run-tip"><strong>${escape(run.level.name)}</strong>${run.level.tip ? ' · ' + escape(run.level.tip) : ''}<p>${tip}</p></div>
+      ${previewControls(s.replay, s.paused)}
       ${s.paused ? `<div class="result"><section><h2>已暂停</h2>${button('run-pause', '继续', 'play', 'primary')}${button('run-back', '返回编辑')}</section></div>` : ''}`
     ui.querySelector('[data-act=run-sensors]')!.setAttribute('aria-pressed', String(sensors))
     this.status()
@@ -143,6 +149,7 @@ class Preview extends Phaser.Scene {
   }
   private focusResult() {
     ui.querySelector('header .group')?.remove()
+    ui.querySelector('.touch')?.remove()
     ui.querySelector<HTMLButtonElement>('.result button.primary')?.focus({ preventScroll: true })
   }
   stop() {
@@ -230,6 +237,16 @@ function action(name: string) {
   }
 }
 
+function resizeControls() {
+  let settings = null
+  try {
+    settings = localStorage.getItem(LAYOUT_KEY)
+  } catch {
+    // Playtesting also works without local storage.
+  }
+  sizeTouch(readSettings(settings))
+}
+
 // Keep DOM access behind the first preview, even in a single-file IIFE.
 function bindPreview() {
   if (zone) return
@@ -238,18 +255,17 @@ function bindPreview() {
   ui = document.getElementById('play-ui')!
   ui.addEventListener('click', (e) => {
     const btn = (e.target as Element).closest('button')
-    if (btn && !btn.closest('#touch')) action(btn.dataset.act!)
+    if (btn?.dataset.act) action(btn.dataset.act)
   })
-  ui.addEventListener('pointerdown', (e) => {
-    const btn = (e.target as Element).closest<HTMLButtonElement>('#touch button')
-    if (!btn || session?.paused || session?.done) return
-    e.preventDefault()
-    btn.setPointerCapture(e.pointerId)
-    pad.press('touch' + e.pointerId, btn.dataset.act as Button)
+  const fingers = bindTouch(ui, undefined, (key, down) => {
+    const id = 'touch-' + key
+    if (!down) pad.release(id)
+    else if (session && !session.paused && !session.done) pad.press(id, key as Button)
   })
-  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
-    window.addEventListener(event, (e) => pad.release('touch' + e.pointerId))
-
+  window.addEventListener('resize', resizeControls)
+  matchMedia('(orientation: landscape)').addEventListener('change', () => {
+    if (touching()) suspend()
+  })
   window.addEventListener('keydown', (e) => {
     if (!session || e.metaKey || e.altKey || e.ctrlKey) return
     const code = e.code
@@ -274,6 +290,8 @@ function bindPreview() {
   })
   window.addEventListener('keyup', (e) => pad.release(e.code))
   function suspend() {
+    fingers.clear()
+    pad.clear()
     if (session && !session.paused && !session.ready && !session.done) action('run-pause')
   }
   window.addEventListener('blur', suspend)
@@ -290,6 +308,7 @@ export function preview(
   onExit: typeof exitPreview,
 ) {
   bindPreview()
+  resizeControls()
   sensors = enabled
   exitPreview = onExit
   session = new Session(project, replay)
