@@ -33,14 +33,18 @@ export function touchControls(scheme: Scheme) {
 // Touch geometry and camera clearance share a single source of truth.
 // A handset in portrait gets two short rows, a landscape phone one low row.
 export function padLayout(w: number, h: number, side: number, bottom: number, large: boolean) {
-  const stacked = w - side * 2 < 536 || w <= h
   const gap = Math.max(5, Math.min(9, Math.round(w / 150)))
   const inset = Math.max(side + 7, Math.min(36, Math.round(Math.min(w, h) * 0.045)))
   const base = Math.max(bottom + 5, Math.min(30, Math.round(h * 0.032)))
   const size = Math.round(Math.min(w, h) * (large ? 0.185 : 0.15))
-  const max = Math.floor((w - inset * 2 - gap * (stacked ? 5 : 9)) / (stacked ? 4 : 8))
-  const main = Math.min(max, Math.max(50, Math.min(size, large ? 90 : 74)))
+  // When the whole row would squeeze the prompt, move secondary actions
+  // above the primary pair. Leave room for at least a short line of Chinese.
+  const room = w - 2 * inset
+  const max = Math.floor((room - 5 * gap) / 4)
+  const withTip = w > h ? Math.max(50, Math.floor((room - 4 * gap - 120) / 4)) : max
+  const main = Math.min(max, withTip, Math.max(50, Math.min(size, large ? 90 : 74)))
   const unit = Math.min(main - 2, Math.max(44, Math.round(main * 0.84)))
+  const stacked = w <= h || room - 4 * (main + unit + 2 * gap) < 120
   const space = main + base + (stacked ? unit + gap : 0)
   return { unit, main, stacked, inset, base, gap, space }
 }

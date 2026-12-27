@@ -117,3 +117,19 @@ test('触屏航行手册和星盾玩法显示实际按钮名称，无需外接�
   assert.doesNotMatch(text, /<kbd>([A-Z]|Tab|Esc|空格)<\/kbd>/)
   assert.match(touchManual('按 <kbd>X</kbd> 展开星盾', readSettings(null), true), /<kbd>星盾<\/kbd>/)
 })
+
+test('长提示不会被大按键挤成窄条，空间不足时自动切换双排', async () => {
+  const { padLayout } = await import('../src/ui/touch.ts')
+  for (const w of [540, 568, 640, 667, 740, 812, 844, 896, 932]) {
+    for (const h of [280, 320, 375, 390, 430]) {
+      for (const side of [0, 44]) {
+        for (const large of [true, false]) {
+          const p = padLayout(w, h, side, side ? 21 : 0, large)
+          const sideWidth = p.inset + 2 * p.main + 2 * p.gap + (p.stacked ? 0 : 2 * p.unit + 2 * p.gap)
+          assert.ok(w - 2 * sideWidth >= 120, w + '×' + h + ' 的中间提示空间不足')
+          if (w >= 812 && !large) assert.equal(p.stacked, false)
+        }
+      }
+    }
+  }
+})
