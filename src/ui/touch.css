@@ -1,5 +1,7 @@
 @import './pad.css';
 @import './pad-editor.css';
+@import './gestures.css';
+@import './handheld.css';
 
 :root {
   -webkit-touch-callout: none;
@@ -41,8 +43,8 @@
   --tool-top: max(6px, 6rem, env(safe-area-inset-top));
   --tool-right: max(5px, 7rem, var(--safe-right));
   --tool-gap: max(3rem, 4px);
-  --tool-width: max(36px, 21rem);
-  --tool-height: max(36px, 22rem);
+  --tool-width: max(44px, 21rem);
+  --tool-height: max(44px, 22rem);
 }
 [data-mobile] #ui > .tools {
   top: var(--tool-top);

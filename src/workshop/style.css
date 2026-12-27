@@ -1,6 +1,7 @@
 @import '@fontsource/fusion-pixel-12px-proportional-sc/latin.css';
 @import '@fontsource/fusion-pixel-12px-proportional-sc/extra.css';
 @import '../ui/pad.css';
+@import '../ui/gestures.css';
 
 :root {
   color-scheme: dark;

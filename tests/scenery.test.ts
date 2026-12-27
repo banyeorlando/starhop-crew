@@ -11,6 +11,7 @@ test('旧设备默认采用柔和远景，三档背景能独立保留且不改�
   const old = { music: 30, effects: 95, shake: false, keys: readSettings(null).keys }
   for (const invalid of [undefined, '', 42, 'sky', 'constructor', '__proto__']) {
     assert.deepEqual(readSettings(JSON.stringify({ ...old, scenery: invalid })), {
+      ...readSettings(null),
       ...old,
       scenery: 'soft',
       touch: 'auto',

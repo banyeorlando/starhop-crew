@@ -1,11 +1,12 @@
 import type { Scene } from 'phaser'
+import type { PictureTarget } from './assets.ts'
 import type { BayWorld } from '../game/bay/index.ts'
 import { sites } from '../game/harbor.ts'
 import type { Fight } from '../game/infinite/fight.ts'
 import { asset } from './resources.ts'
 import type { Scenery } from '../game/devices.ts'
 
-export function preloadFleet(scene: Scene) {
+export function preloadFleet(scene: PictureTarget) {
   for (const name of ['parcel', 'boat']) scene.load.image('fleet/' + name, asset('fleet/' + name + '.png'))
   scene.load.spritesheet('fleet/sites', asset('fleet/sites.png'), { frameWidth: 120, frameHeight: 112 })
 }

@@ -1,3 +1,4 @@
+import { decorClock } from '../game/timing.ts'
 import type { Scene } from 'phaser'
 import type { Viewport } from '../ui/layout.ts'
 import type { Plant } from './frames.ts'
@@ -90,6 +91,8 @@ export function landscape(scene: Scene, theme: number, view: Viewport) {
   const birds = Array.from({ length: detail.particles ? 5 : 0 }, () =>
     scene.add.graphics().setScrollFactor(0).setDepth(-19),
   )
+  const animate = decorClock()
+  let simplified = false
   return (time: number, camera: number) => {
     let front = 0
     for (const { speed, tiles } of strips) {
@@ -97,7 +100,20 @@ export function landscape(scene: Scene, theme: number, view: Viewport) {
       front = x > 0 ? x - span : x
       tiles.forEach((tile, i) => tile.setX(front + i * span))
     }
+    const saving = scene.registry.get('powerSave') === true
+    if (saving !== simplified) {
+      simplified = saving
+      streams.forEach(({ image }, i) => {
+        if (i % 3) image.setVisible(!saving)
+      })
+      motes.forEach((node, i) => {
+        if (i % 3) node.setVisible(!saving)
+      })
+      birds.forEach((node) => node.setVisible(!saving))
+    }
+    if (!animate(time, saving)) return
     streams.forEach(({ x, top, image }, i) => {
+      if (saving && i % 3) return
       const v = (i * 0.41 + time * 0.92) % 1
       const u = (front + x * ratio + span) % span
       image
@@ -105,6 +121,7 @@ export function landscape(scene: Scene, theme: number, view: Viewport) {
         .setAlpha(Math.sin(v * Math.PI) * 0.68 * detail.particles)
     })
     motes.forEach((m, i) => {
+      if (saving && i % 3) return
       const y = (height + i * 57 - (theme === 6 ? -3 : 1) * ((time * (5 + (i % 5))) % height)) % height
       const x =
         (((i * 173 - camera * 0.48 + time * (6 + (i % 7)) + Math.sin(i + time) * 5) % width) + width) % width
@@ -112,6 +129,7 @@ export function landscape(scene: Scene, theme: number, view: Viewport) {
         (0.48 + Math.sin(i * 3 + time * 1.5) * 0.41) * detail.particles,
       )
     })
+    if (saving) return
     birds.forEach((bird, i) => {
       const x = ((time * 9 + width * 0.2) % (width + 120)) - 55 + i * 10
       const y = height * 0.25 + Math.sin(time + i) * 2 + Math.abs(i - 2) * 5

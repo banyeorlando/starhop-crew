@@ -1,3 +1,4 @@
+import { decorClock } from '../../game/timing.ts'
 import type { GameObjects, Scene } from 'phaser'
 import type { BayWorld } from '../../game/bay/index.ts'
 import type { Viewport } from '../../ui/layout.ts'
@@ -209,14 +210,18 @@ export function atmosphere(scene: Scene, world: BayWorld, view: Viewport, mode: 
     .graphics()
     .setDepth(mode === 'full' ? 3 : -8)
     .setAlpha(style.decor)
+  const animate = decorClock()
   return (t: number) => {
     const light = afterStorm(t)
+    tide(t)
+    const saving = scene.registry?.get('powerSave') === true
+    if (!animate(t, saving)) return
     turn?.(t)
     works?.(t)
-    tide(t)
     gust.clear()
     specks.clear()
-    for (const drop of rain) {
+    for (let n = 0; n < rain.length; n += saving ? 3 : 1) {
+      const drop = rain[n]
       if (light === 1) break
       const y = Math.floor((drop.y + t * drop.fall) % 270)
       const x = left + Math.round((width + drop.x - y * 0.21) % width)
@@ -232,7 +237,7 @@ export function atmosphere(scene: Scene, world: BayWorld, view: Viewport, mode: 
         gust.fillStyle(0xfafefa, 0.1).fillRect(x + 8, y + 1, length, weather === 'wind' ? 1 : 4)
       }
     }
-    if (!style.decor) return
+    if (saving || !style.decor) return
     if (!below && !boiler && (biome !== 'storm' || light === 1)) {
       for (let i = 0; i < 6; i++) {
         const x = left + Math.round((t * 12 + 150) % (width + 90)) + i * 12 - 76

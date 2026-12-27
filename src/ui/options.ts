@@ -1,4 +1,16 @@
-import { actions, keyName, names, sceneryNames, type Settings, type Action } from '../game/devices.ts'
+import { padSummary } from '../game/pad-profiles.ts'
+import {
+  frameRates,
+  movements,
+  zoomLevels,
+  type PhoneSwitch,
+  actions,
+  keyName,
+  names,
+  sceneryNames,
+  type Settings,
+  type Action,
+} from '../game/devices.ts'
 import { modal } from './dialog.ts'
 import { icon } from './icons.ts'
 import { asset } from '../art/resources.ts'
@@ -17,11 +29,20 @@ function help(settings: Settings, editing?: Action) {
  <button data-action="restore-keys" class="bay-mini">恢复默认按键</button>`
 }
 function performance(p: Settings) {
+  const detail =
+    p.fps === 'auto'
+      ? '持续掉帧时先减少特效，再降低帧率。流畅后自动恢复。'
+      : p.fps === 30
+        ? '省电模式减少装饰和背景动效。'
+        : p.fps === 60
+          ? '保持 60 帧上限，减少耗电。'
+          : '跟随屏幕刷新，实际帧率取决于设备和浏览器。'
   return `<div class="performance-settings">
-  <div class="touch-picker" role="group" aria-label="帧率上限">帧率
-  ${([0, 60, 30] as const).map((n) => `<button data-action="fps-${n}" aria-pressed="${p.fps === n}">${n ? n + ' 帧' : '高刷'}</button>`).join('')}</div>
+  <div class="touch-picker" role="group" aria-label="帧率上限">
+  ${frameRates.map((n) => `<button data-action="fps-${n}" aria-pressed="${p.fps === n}">${n === 'auto' ? '智能' : n ? n + ' 帧' : '高刷'}</button>`).join('')}</div>
   <button class="fps-toggle" data-action="showFps" aria-pressed="${p.showFps}">显示帧率 <span>${p.showFps ? '开' : '关'}</span></button>
-  <p>${p.fps ? '限制渲染帧率，降低耗电。' : '高刷跟随屏幕刷新，实际帧率取决于设备和浏览器。'}</p>
+  ${p.showFps ? '<p class="frame-health" aria-label="上一段游玩表现"></p>' : ''}
+  <p>${detail}</p>
   </div>`
 }
 function mixer(p: Settings) {
@@ -40,35 +61,77 @@ function mixer(p: Settings) {
    .join('')}</div>${performance(p)}</div>
  <p>${p.scenery === 'soft' ? '淡化远处建筑和机械，突出角色、机关与落脚点。' : p.scenery === 'simple' ? '隐藏远征中的装饰建筑和机械，减少飘落特效。' : '保留完整的建筑、机械和环境动效。'}</p>`
 }
-function phone(p: Settings, paused: boolean) {
+export const phoneSections = { controls: '触控', camera: '画面', comfort: '辅助', offline: '离线' }
+export type PhoneSection = keyof typeof phoneSections
+export const moveHelp = {
+  buttons: '按住方向键，左右滑动换向',
+  slide: '点方向区的左半边或右半边移动，横滑换向',
+  stick: '在方向区按住后左右拖动，回到中心停下',
+}
+export type LessonStep = 'move' | 'jump' | 'again'
+export function firstSteps(step: LessonStep, p: Settings) {
+  if (step === 'move') return moveHelp[p.movement]
+  if (step === 'jump') return '点 ↑ 短跳，按住跳得更高'
+  return '在空中再点 ↑，完成二段跳'
+}
+function phone(p: Settings, paused: boolean, section: PhoneSection) {
   const mode = { auto: '自动', on: '显示', off: '隐藏' }
-  return `<div class="phone-grid">
-    <div class="phone-qr">
-      <img src="${asset('objects/scan.png')}" alt="星跃小队网页版二维码">
-      <b>手机扫码开玩</b>
-    </div>
-    <div class="phone-controls">
-      <div class="touch-picker" role="group" aria-label="触屏按键">触屏按键
-      ${Object.entries(mode)
-        .map(
-          ([id, label]) => `<button data-action="touch-${id}" aria-pressed="${id === p.touch}">${label}</button>`,
-        )
-        .join('')}</div>
+  const active = (id: PhoneSection) => (id === section ? '' : ' hidden')
+  const toggle = (id: PhoneSwitch | 'largeType', label: string) =>
+    `<button data-action="${id}" aria-pressed="${p[id]}">${label}<span>${p[id] ? '开' : '关'}</span></button>`
+  const row = (
+    label: string,
+    key: 'touch' | 'movement',
+    options: Record<string, string>,
+  ) => `<div class="touch-picker" role="group" aria-label="${label}"><b>${label}</b>
+      ${Object.entries(options)
+        .map(([id, name]) => `<button data-action="${key}-${id}" aria-pressed="${p[key] === id}">${name}</button>`)
+        .join('')}</div>`
+  return `<div class="phone-deck">
+   <div class="phone-nav" role="group" aria-label="手机选项">${(Object.keys(phoneSections) as PhoneSection[])
+     .filter((id) => !paused || id !== 'offline')
+     .map(
+       (id) =>
+         `<button data-action="panel-${id}" aria-pressed="${id === section}">${phoneSections[id]}${id === 'offline' ? '<i></i>' : ''}</button>`,
+     )
+     .join('')}</div>
+   <div class="phone-grid">
+    <div class="phone-controls"${active('controls')}>
+      ${row('移动方式', 'movement', movements)}
+      ${row('触屏按键', 'touch', mode)}
       <div class="phone-switches">
         <button data-action="large" aria-pressed="${p.large}">按键大小 <span>${p.large ? '大' : '标准'}</span></button>
         <button data-action="southpaw" aria-pressed="${p.southpaw}">方向键 <span>${p.southpaw ? '右侧' : '左侧'}</span></button>
       </div>
-      <div class="touch-picker" role="group" aria-label="关卡放大">关卡放大
-        ${([100, 125, 150] as const).map((n) => `<button data-action="zoom-${n}" aria-pressed="${p.zoom === n}">${n}%</button>`).join('')}</div>
-      <div class="phone-switches">
-        <button data-action="largeType" aria-pressed="${p.largeType}">界面放大 <span>${p.largeType ? '开' : '关'}</span></button>
-        <button class="arrange" data-action="arrange-pad">${icon('gamepad')}自定义按键</button>
-      </div>
-      <p>${p.touch === 'off' ? '按键已隐藏，请连接键盘或手柄。' : p.zoom > 100 ? '镜头跟随角色，点关卡名可切换全景。' : '建议横屏。按住方向键滑动换向，点 ↑ 跳跃。'}</p>
-      ${paused ? '' : '<div id="installation" role="status">' + installation() + '</div>'}
+      <button class="arrange" data-action="arrange-pad">${icon('gamepad')}自定义按键 <small>${padSummary(p.pads)}</small></button>
+      <p>${p.touch === 'off' ? '按键已隐藏，请连接键盘或手柄。' : '建议横屏。' + moveHelp[p.movement] + '，点 ↑ 跳跃。'}</p>
     </div>
-  </div>
-  <p class="phone-note">${paused ? '关闭设置后回到暂停画面，继续原来的关卡。' : '进度保存在本机。换设备时可在「存档与录像」导出和导入。'}</p>`
+    <div class="phone-controls"${active('camera')}>
+      <div class="zoom-options touch-picker" role="group" aria-label="关卡放大">
+        <b>关卡放大</b>${zoomLevels.map((n) => `<button data-action="zoom-${n}" aria-pressed="${p.zoom === n}">${n === 'auto' ? '自动' : n + '%'}</button>`).join('')}
+      </div>
+      <div class="phone-switches">${toggle('largeType', '界面放大')}${toggle('compactHud', '精简界面')}</div>
+      <div class="phone-switches triple">${toggle('largeLife', '血量放大')}${toggle('largeFruit', '水果放大')}${toggle('largeMission', '目标放大')}</div>
+      <p>${p.zoom === 'auto' ? '触屏时根据关卡与屏幕调整视野。' : p.zoom === 100 ? '显示原始视野。' : '镜头跟随角色。'}放大后，点关卡名可切换全景。</p>
+    </div>
+    <div class="phone-controls"${active('comfort')}>
+      <div class="phone-switches">${toggle('countdown', '中断倒数')}${toggle('autoNext', '经典连闯')}
+      ${toggle('touchAssist', '触控辅助')}${toggle('touchDebug', '触控诊断')}
+      ${toggle('haptics', '按键触感')}${toggle('awake', '屏幕常亮')}</div>
+      <p>开启辅助后按键更容易点中，也能从技能滑向跳跃。中断后倒数 3 秒，连闯会自动进入下一关。触感和常亮需要设备支持。</p>
+    </div>
+    ${
+      paused
+        ? ''
+        : `<div class="offline-panel"${active('offline')}>
+      <div class="phone-qr"><img src="${asset('objects/scan.png')}" alt="星跃小队网页版二维码"><b>手机扫码开玩</b></div>
+      <div class="phone-controls">
+       <div id="installation" role="status">${installation()}</div>
+       <p>进度保存在本机。换设备时可在「存档与录像」导出和导入。</p>
+      </div></div>`
+    }
+   </div>
+  </div>`
 }
 function backup(preview: boolean) {
   return `<p>把进度带到另一台设备，包括经典成绩和最佳录像、海湾探索、试炼勋章、港口建设与无限冒险。工坊草稿从工坊单独导出。</p>
@@ -84,12 +147,13 @@ export function optionsView(
   notice = '',
   preview = false,
   paused = false,
+  section: PhoneSection = 'controls',
 ) {
   const available = (Object.keys(tabs) as TabName[]).filter((k) => !paused || k !== 'backup')
   return modal(
     '游戏设置',
     `<div class="trial-toggle option-tabs${paused ? ' in-game' : ''}">${available.map((k) => `<button data-action="option-${k}" aria-pressed="${k === tab}">${tabs[k]}</button>`).join('')}</div>
-   <div class="option-body">${tab === 'keys' ? help(settings, editing) : tab === 'phone' ? phone(settings, paused) : tab === 'mix' ? mixer(settings) : backup(preview)}
+   <div class="option-body">${tab === 'keys' ? help(settings, editing) : tab === 'phone' ? phone(settings, paused, section) : tab === 'mix' ? mixer(settings) : backup(preview)}
    <p class="option-notice" role="status">${escape(notice)}</p>
    </div>`,
     'home',

@@ -69,6 +69,62 @@ export class FrameRate {
   }
 }
 
+// Observe whole seconds of active play. Reduce decoration first, then
+// constrain rendering. Recovery probes are deliberately rare to avoid jumps.
+export class FrameBudget {
+  cap: 0 | 30 | 60 = 0
+  reduced = false
+  private peak = 60
+  private strained = 0
+  private steady = 0
+
+  reset() {
+    this.peak = 60
+    this.cap = 0
+    this.reduced = false
+    this.strained = this.steady = 0
+  }
+  observe(fps: number, stalls: number) {
+    if (!this.cap) this.peak = Math.max(this.peak, Math.min(165, fps))
+    const target = this.cap || this.peak
+    const slow = fps < target * 0.76 || stalls >= 3 || (this.cap !== 30 && fps < 49)
+    if (slow) {
+      this.steady = 0
+      this.strained++
+      if (this.strained >= 2) this.reduced = true
+      if (this.strained >= 4) {
+        this.cap = this.cap === 0 && fps >= 46 ? 60 : 30
+        this.strained = 0
+      }
+    } else {
+      this.strained = 0
+      if (fps >= target * 0.91 && stalls === 0) this.steady++
+      else this.steady = 0
+      if (this.cap && this.steady >= 28) {
+        this.cap = this.cap === 30 ? 60 : 0
+        this.peak = 60
+        this.steady = 0
+      } else if (!this.cap && this.steady >= 6) this.reduced = false
+    }
+  }
+}
+
 export function renderLimit(limit: number, idle: boolean) {
   return idle ? 30 : limit
+}
+
+// Optional background animation only. Collision geometry, hints, warnings
+// and the player always update at the normal simulation and presentation rate.
+export function decorClock() {
+  let last = -Infinity
+  return (time: number, reduced: boolean) => {
+    if (reduced && time >= last && time - last < 1 / 15 - 1e-6) return false
+    last = time
+    return true
+  }
+}
+
+type Activity = 'home' | 'waiting' | 'playing' | 'preview' | 'menu'
+export function idleRendering(activity: Activity, quietMs: number) {
+  return activity === 'menu' || ((activity === 'home' || activity === 'waiting') && quietMs >= 12000)
 }

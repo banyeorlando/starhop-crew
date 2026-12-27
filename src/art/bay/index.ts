@@ -1,4 +1,5 @@
 import type { Scene } from 'phaser'
+import type { PictureTarget } from '../assets.ts'
 import { rooms, type BayWorld } from '../../game/bay/index.ts'
 import { sceneryBounds, type Viewport } from '../../ui/layout.ts'
 import { asset } from '../resources.ts'
@@ -39,7 +40,7 @@ const strips = {
 }
 export const bayResources = [...bayImages, ...Object.keys(strips), 'embark']
 
-export function preloadBay(scene: Scene) {
+export function preloadBay(scene: PictureTarget) {
   for (const name of bayImages) scene.load.image('bay/' + name, asset('bay/' + name + '.png'))
   for (const [name, frame] of Object.entries(strips)) {
     const key = 'bay/' + name
