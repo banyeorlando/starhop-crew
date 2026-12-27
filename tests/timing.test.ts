@@ -86,3 +86,42 @@ test('静止菜单限制为 30 帧，回到关卡自动恢复高刷或玩家选�
     assert.equal(renderLimit(n, false), n)
   }
 })
+
+test('从低帧率暂停菜单恢复时不显示旧读数，下一次采样反映实际帧数', async (t) => {
+  const { PerformanceDisplay } = await import('../src/ui/performance.ts')
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'document')
+  let displayed = ''
+  const root = {
+    toggleAttribute() {},
+    style: {
+      setProperty(_name: string, value: string) {
+        displayed = value
+      },
+      removeProperty() {
+        displayed = ''
+      },
+    },
+  }
+  Object.defineProperty(globalThis, 'document', { value: { documentElement: root }, configurable: true })
+  t.after(() => {
+    if (before) Object.defineProperty(globalThis, 'document', before)
+    else Reflect.deleteProperty(globalThis, 'document')
+  })
+  const loop = {
+    fpsLimit: 0,
+    setFPSLimit(n: number) {
+      this.fpsLimit = n
+    },
+  }
+  const screen = new PerformanceDisplay()
+  screen.apply(loop as never, { ...readSettings(null), showFps: true })
+  for (let i = 0; i <= 30; i++) screen.frame((1000 * i) / 30, true)
+  await Promise.resolve()
+  assert.equal(loop.fpsLimit, 30)
+  screen.frame(1020, false)
+  await Promise.resolve()
+  assert.equal(loop.fpsLimit, 0)
+  assert.equal(displayed, '')
+  for (let i = 1; i <= 120; i++) screen.frame(1020 + (1000 * i) / 120, false)
+  assert.equal(displayed, '"120 FPS"')
+})

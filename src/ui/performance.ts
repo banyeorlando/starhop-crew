@@ -12,19 +12,21 @@ export class PerformanceDisplay {
   apply(loop: Core.TimeStep, settings: Settings) {
     this.loop = loop
     document.documentElement.toggleAttribute('data-show-fps', settings.showFps)
-    if (this.show !== settings.showFps) {
-      this.meter.reset()
-      document.documentElement.style.removeProperty('--frame-rate')
-    }
+    if (this.show !== settings.showFps) this.reset()
     this.show = settings.showFps
     this.limit = settings.fps
+  }
+
+  private reset() {
+    this.meter.reset()
+    document.documentElement.style.removeProperty('--frame-rate')
   }
 
   frame(time: number, idle: boolean) {
     const limit = renderLimit(this.limit, idle)
     if (this.requested !== limit) {
       this.requested = limit
-      this.meter.reset()
+      this.reset()
       // Finish the current rAF callback before Phaser restarts its loop.
       queueMicrotask(() => {
         if (this.loop && this.loop.fpsLimit !== this.requested) this.loop.setFPSLimit(this.requested)
