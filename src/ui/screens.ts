@@ -1,0 +1,355 @@
+import { asset } from '../art/resources.ts'
+import { heroes } from '../game/heroes.ts'
+import {
+  byMode,
+  info,
+  levels,
+  modeNames,
+  modes,
+  next,
+  numberInMode,
+  ranks,
+  timeLimit,
+  type Mode,
+} from '../game/levels.ts'
+import type { Run } from '../game/run.ts'
+import { type Profile, clock, earned, resume, totals, TRAIL_STARS } from '../game/profile.ts'
+import { icon, type Icon } from './icons.ts'
+
+export type Screen =
+  'home' | 'heroes' | 'honors' | 'help' | 'modes' | 'levels' | 'play' | 'demo' | 'pause' | 'lost' | 'finished'
+export interface Model {
+  profile: Profile
+  index: number
+  run?: Run
+  fullscreen: boolean
+  reward?: Mode
+}
+
+const button = (action: string, label: string, symbol: Icon, style = '') =>
+  `<button class="button ${style}" data-action="${action}">${icon(symbol)}<span>${label}</span></button>`
+const square = (action: string, label: string, symbol: Icon) =>
+  `<button class="button square" data-action="${action}" aria-label="${label}" title="${label}">${icon(symbol)}</button>`
+
+function stars(value: number) {
+  return `<div class="stars" aria-label="${value} 颗星">${[1, 2, 3]
+    .map((n) => `<span class="${value >= n ? 'won' : ''}">${icon('star')}</span>`)
+    .join('')}</div>`
+}
+
+function modal(title: string, content: string, back = '', style = '') {
+  return `<div class="veil"><section class="dialog ${style}" role="dialog" aria-label="${title}">
+    ${back ? square(back, '返回', back === 'modes' ? 'back' : 'close') : ''}<h2>${title}</h2>${content}</section></div>`
+}
+
+export function tools(muted: boolean, fullscreen: boolean, playing: boolean) {
+  return (
+    square('sound', muted ? '开启声音' : '静音', muted ? 'muted' : 'sound') +
+    (typeof document === 'undefined' || document.fullscreenEnabled
+      ? square('full', fullscreen ? '退出全屏' : '全屏', fullscreen ? 'shrink' : 'full')
+      : '') +
+    (playing ? square('pause', '暂停', 'pause') : '')
+  )
+}
+
+export function heartRow(hearts: number, max = 3) {
+  return Array.from(
+    { length: max },
+    (_, n) => `<span class="${hearts > n ? 'alive' : ''}">${icon('heart')}</span>`,
+  ).join('')
+}
+
+function home(profile: Profile) {
+  const { stars: sum, crowns, cleared } = totals(profile)
+  const i = resume(profile)
+  const continued = cleared || profile.bookmarks[profile.active]
+  const text = continued ? '继续 · ' + modeNames[profile.active] + ' ' + numberInMode(i) : '开始冒险'
+  return `<div class="wardrobe">${square('heroes', '选择角色', 'shirt')}
+    <button class="collection" aria-label="小队荣誉" data-action="honors">${icon('star')}${sum}${icon('crown')}${crowns}</button></div>
+    <div class="home">
+      <h1><img src="${asset('scenery/title.png')}" alt="STARHOP CREW"><i></i><i></i><i></i><i></i></h1>
+      ${button('modes', '选择模式', 'levels', 'primary')}
+      ${button('start', text, profile.trial ? 'crown' : 'play', 'secondary ' + (continued ? 'continue' : ' '))}
+    </div>
+    <button class="how" data-action="help">${icon('gamepad')}操作说明</button>`
+}
+
+function wardrobe(profile: Profile) {
+  const cards = Object.entries(heroes)
+    .map(
+      ([id, name]) =>
+        `<button class="hero-card" data-action="hero-${id}" aria-pressed="${id === profile.hero}">
+      <i style="background-image:url('${asset('art/hero/' + id + '/idle.png')}')"></i>${name}
+    </button>`,
+    )
+    .join('')
+  return modal(
+    '选择角色',
+    '<div class="heroes">' +
+      cards +
+      '</div>' +
+      '<button class="text-button" data-action="honors">装扮尾迹 ' +
+      icon('right') +
+      '</button>',
+    'home',
+  )
+}
+
+function poster(i: number) {
+  return `<i class="poster" style="background-image:url('${asset('scenery/modes.png')}');background-position:0 ${(i * 100) / 7}%"></i>`
+}
+
+function modeList(profile: Profile) {
+  const cards = modes
+    .map((mode, i) => {
+      const stats = totals(profile, mode)
+      return `<button class="mode-card" data-action="mode-${mode}" aria-label="${info[mode].name}"
+       style="--mode-color:${info[mode].color}" data-mode="${mode}" title="${info[mode].intro}">
+       ${poster(i)}
+       <span class="card-body"><strong>${info[mode].name}</strong>
+       <span class="card-score">${icon('star')}${stats.stars}/36 ${icon('crown')}${stats.crowns}</span></span>
+    </button>`
+    })
+    .join('')
+  return modal(
+    '选择模式',
+    `<div class="mode-grid">${cards}
+     <button class="mode-card trophy-card" data-action="honors" aria-label="小队荣誉" data-mode="honors">
+       ${poster(7)}<span class="card-body"><strong>小队荣誉</strong>
+       <span class="card-score">尾迹　${modes.filter((m) => earned(profile, m)).length} / 7</span></span>
+     </button></div>
+     <p id="mode-hint" class="muted">${info[profile.active].intro}</p>`,
+    'home',
+    'mode-dialog',
+  )
+}
+
+function honors(profile: Profile) {
+  const stats = totals(profile)
+  const rows = modes
+    .map((mode, i) => {
+      const collectible = earned(profile, mode)
+      const points = totals(profile, mode)
+      return `<button class="medal" data-action="dust-${mode}" ${collectible ? '' : 'disabled'} aria-pressed="${profile.dust === mode}"
+        style="--trail:${info[mode].color}">
+      ${poster(i)}<span>${info[mode].name}<small>通过 ${points.cleared}/12</small></span>
+      <span class="tally">${icon('star')}${points.stars} ${icon('crown')}${points.crowns}</span>
+      <span class="award">${collectible ? icon('star') : icon('lock')}${info[mode].trail}</span>
+      <small>${!collectible ? points.stars + '/' + TRAIL_STARS : profile.dust === mode ? '卸下' : '装备'}</small>
+    </button>`
+    })
+    .join('')
+  return modal(
+    '小队荣誉',
+    `<div class="career">通关 ${stats.cleared}/${levels.length}
+    ${icon('star')}${stats.stars}/${levels.length * 3} ${icon('crown')}${stats.crowns}/${levels.length}</div>
+    <div class="medals">${rows}</div><p class="muted">每种模式攒够 ${TRAIL_STARS} 颗星，可装备专属尾迹</p>`,
+    'home',
+    'honors-dialog',
+  )
+}
+
+export function levelHint(profile: Profile, i: number) {
+  const rec = profile.records[i]
+  const best = profile.trial ? rec.crown : rec.time
+  return (
+    levels[i].name +
+    ' · ' +
+    (best ? '最佳 ' + clock(best, true) : profile.trial ? '限时 ' + timeLimit(i) + ' 秒' : levels[i].tip)
+  )
+}
+
+function levelList(profile: Profile, index: number) {
+  const mode = levels[index].mode
+  const current = resume(profile, mode)
+  const line = byMode[mode]
+  const score = totals(profile, mode)
+  const grid = ranks
+    .map((label, idx) => {
+      const tiles = line
+        .slice(idx * 3, idx * 3 + 3)
+        .map((i) => {
+          const rec = profile.records[i]
+          const badge = rec.crown ? `<span class="crowned">${icon('crown')}</span>` : ''
+          const meta = profile.trial
+            ? '<span class="limit">' + icon('clock') + timeLimit(i) + ' 秒</span>'
+            : stars(rec.stars)
+          return `<button class="choice ${current === i ? 'current' : ''}" data-action="level-${i}" data-index="${i}" title="${levelHint(profile, i)}" aria-label="${numberInMode(i)} ${levels[i].name}">
+        <span class="tile-title"><b>${numberInMode(i)}</b>${levels[i].name}</span>${meta}${badge}
+      </button>`
+        })
+        .join('')
+      return `<div class="chapter tier-${idx}"><div class="tier"><i>${'◆'.repeat(idx + 1)}</i>${label}</div>${tiles}</div>`
+    })
+    .join('')
+  return modal(
+    info[mode].name,
+    `<div class="levelbar">
+    <div class="trial-toggle" role="group" aria-label="挑战规则">
+      <button data-action="normal" aria-pressed="${!profile.trial}">普通</button>
+      <button data-action="trial" aria-pressed="${profile.trial}">${icon('crown')}星冠挑战</button>
+    </div><span class="tally">${icon('star')} ${score.stars} / 36　${icon('crown')} ${score.crowns} / 12</span></div>
+    <p class="brief">${profile.trial ? '一颗心 · 必须在限时内收齐水果并抵达终点' : info[mode].intro}</p>
+    <div class="choices">${grid}</div>
+    <div class="level-footer" id="level-hint">${levelHint(profile, current)}</div>`,
+    'modes',
+    'levels-dialog',
+  )
+}
+
+export function mission(r: Run): [string, number] {
+  const l = r.level
+  const total = l.tokens.length
+  const activated = r.activated.size
+  if (r.limit && r.objectiveComplete && !r.exitOpen && l.mode !== 'trail' && (l.mode !== 'tower' || total))
+    return ['收齐水果', r.collected.size / l.fruitSpots.length]
+  if (r.exitOpen && l.mode !== 'trail' && (l.mode !== 'tower' || total)) return ['进入星门', 1]
+  if (l.rules?.mission) return l.rules.mission(r)
+  switch (l.mode) {
+    case 'trail':
+      return ['', r.x / (l.goal.x - 20)]
+    case 'keys':
+      return ['钥匙 ' + activated + '/' + total, activated / total]
+    case 'runes':
+      return ['符文 ' + (activated + 1) + ' 号', activated / total]
+    case 'tower':
+      return [total ? '钥匙 ' + activated + '/' + total : '登上塔顶', (l.start.y - r.y) / (l.start.y - l.goal.y)]
+    case 'arena': {
+      const cleared = r.enemies.filter((e) => !e.hp).length
+      return ['清场 ' + cleared + '/' + r.enemies.length, cleared / r.enemies.length]
+    }
+    case 'survive':
+      return ['生存 ' + Math.ceil(l.duration - r.elapsed) + ' 秒', r.elapsed / l.duration]
+    case 'boss': {
+      const boss = r.enemies[0]
+      const hint = boss.guarded ? '护盾' : boss.stunnedUntil > r.elapsed ? '受击' : '快踩'
+      return [hint + ' ' + boss.hp + '/3', boss.hp / 3]
+    }
+  }
+}
+
+function help() {
+  return modal(
+    '操作说明',
+    `<div class="guide">
+    <p class="touch-help">左侧控制方向，右侧跳跃</p>
+    <p class="key-help"><kbd>A</kbd><kbd>D</kbd> 或 <kbd>←</kbd><kbd>→</kbd><span>左右移动</span></p>
+    <p class="key-help"><kbd>空格</kbd> 或 <kbd>W</kbd><span>跳跃</span></p>
+    <p>空中再跳一次<span>二段跳</span></p>
+    <p class="touch-help">按下箭头可穿过浮台</p>
+    <p class="key-help"><kbd>S</kbd> 或 <kbd>↓</kbd><span>下穿浮台</span></p>
+    <p class="key-help"><kbd>Esc</kbd> 暂停　<kbd>R</kbd><span>重新挑战</span></p>
+    <p class="hint">从上方踩怪，避开尖刺和护盾。站上终点平台，靠近奖杯或星门。收齐水果和全程无伤各加一星。暂停时可看三星示范。</p>
+    </div>${button('modes', '选择模式', 'levels', 'primary')}
+    <a class="credit" href="${asset('credits.txt')}" target="_blank" rel="noopener">美术素材 · Pixel Frog</a>`,
+    'home',
+  )
+}
+
+function hud(run: Run, index: number, demo = false) {
+  const title = modeNames[run.level.mode] + ' ' + numberInMode(index)
+  return `<div class="hud">
+      <div class="lives" id="hearts">${heartRow(run.hearts, run.maxHearts)}</div>
+      <div class="count"><i style="background-image:url('${asset('art/fruit/' + run.level.fruit + '.png')}')"></i>
+      <span id="fruit-count">${run.collected.size}</span><small> / ${run.level.fruitSpots.length}</small></div>
+    </div><div class="stage-name"><b>${title}</b>${run.level.name}<span id="mission">${mission(run)[0]}</span><div class="track"><i></i></div></div>
+    <span class="time ${run.limit ? 'crown-time' : ''}">${run.limit ? icon('crown') + '<small>星冠</small>' : icon('clock')}<span id="time">${clock(run.limit || run.elapsed)}</span></span>
+    ${
+      demo
+        ? `<div class="watch"><strong>通关示范</strong><span id="input-hint"></span>
+      <button data-action="speed" aria-label="示范速度">1×</button><button data-action="hold">暂停</button>
+      <button data-action="back">返回挑战 ${icon('back')}</button></div>`
+        : `<div class="touch">
+      <button aria-label="左移" data-pad="left">${icon('back')}</button>
+      <button aria-label="右移" data-pad="right">${icon('right')}</button>
+      <button aria-label="下穿浮台" data-pad="drop">${icon('jump')}</button>
+      <button aria-label="跳跃" data-pad="jump">${icon('jump')}</button>
+    </div><output class="tip"></output>`
+    }`
+}
+
+const tag = (i: number) => modeNames[levels[i].mode] + ' ' + numberInMode(i) + ' · ' + levels[i].name
+function results(won: boolean, model: Model) {
+  const { profile, index, reward } = model
+  const run = model.run!
+  const last = next(index) === undefined
+  const mode = run.level.mode
+  const progress = totals(profile, mode)
+  const title = run.timedOut
+    ? '时间到'
+    : !won
+      ? '再试一次'
+      : run.limit
+        ? '星冠到手！'
+        : progress.cleared === progress.count
+          ? '模式通关！'
+          : '关卡完成！'
+  const primary = !won
+    ? button('retry', '重新挑战', 'restart', 'primary')
+    : last
+      ? button('levels', '本模式选关', 'levels', 'primary')
+      : button('next', '下一关', 'right', 'primary')
+  const fruit = run.collected.size,
+    total = run.level.fruitSpots.length
+  const best = run.limit ? profile.records[index].crown : profile.records[index].time
+  return modal(
+    title,
+    `
+    <div class="result">${
+      won
+        ? run.limit
+          ? '<div class="royal">' + icon('crown') + '</div>'
+          : stars(run.stars)
+        : `<div class="fallen" style="background-image:url('${asset('art/hero/' + profile.hero + '/idle.png')}')"></div>`
+    }
+      <p>${tag(index)}</p>
+      <div class="stats"><span class="${fruit === total ? 'done' : ''}">水果 ${fruit}/${total}</span>
+      <span class="${run.hearts === run.maxHearts ? 'done' : ''}">${run.hearts === run.maxHearts ? '全程无伤' : '受伤 ' + (run.maxHearts - run.hearts) + ' 次'}</span></div>
+      ${won ? '<p class="best">用时 ' + clock(run.elapsed, true) + '　最佳 ' + clock(best, true) + '</p>' : ''}
+      ${reward ? '<div class="unlocked">解锁新尾迹 · ' + info[reward].trail + '</div>' : ''}
+      ${won && last ? '<p class="best">' + info[mode].name + '　' + progress.cleared + ' / 12</p>' : ''}
+    </div>${primary}
+    ${won ? '' : button('demo', '通关示范', 'play', 'secondary')}
+    <div class="extras">${square('home', '返回首页', 'home')}${won ? square('retry', '重新挑战', 'restart') : ''}
+      ${!last || !won ? square('levels', '本模式选关', 'levels') : square('modes', '选择模式', 'back')}</div>`,
+  )
+}
+
+export function screen(name: Screen, model: Model) {
+  const { profile, fullscreen, index, run } = model
+  const bar = `<div class="tools">${tools(profile.muted, fullscreen, name === 'play')}</div>`
+  switch (name) {
+    case 'home':
+      return bar + home(profile)
+    case 'heroes':
+      return wardrobe(profile)
+    case 'honors':
+      return honors(profile)
+    case 'help':
+      return help()
+    case 'modes':
+      return modeList(profile)
+    case 'levels':
+      return levelList(profile, index)
+    case 'play':
+      return bar + hud(run!, index)
+    case 'demo':
+      return bar + hud(run!, index, true)
+    case 'pause':
+      return modal(
+        '已暂停',
+        `
+      <p>${tag(index)}　${clock(run!.elapsed)}</p>
+      <p class="mission-note">${levels[index].tip}</p>
+      ${button('resume', '继续游戏', 'play', 'primary')}
+      ${button('retry', '重新挑战', 'restart', 'secondary')}
+      ${button('demo', '通关示范', 'play', 'secondary')}
+      ${button('levels', '本模式选关', 'levels', 'secondary')}
+      <div class="extras">${square('home', '返回首页', 'home')}<div class="tools">${tools(profile.muted, fullscreen, false)}</div></div>`,
+        'resume',
+      )
+    case 'lost':
+    case 'finished':
+      return results(name === 'finished', model)
+  }
+}

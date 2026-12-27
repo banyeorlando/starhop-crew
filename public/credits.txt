@@ -1,0 +1,30 @@
+STARHOP CREW · 星跃小队
+
+Pixel Adventure 1 © Pixel Frog
+https://opengameart.org/content/pixel-adventure-1
+采用 Creative Commons Attribution 4.0 International（CC BY 4.0）许可。
+https://creativecommons.org/licenses/by/4.0/
+本作使用角色、场景地块、机关、水果、旗帜、奖杯和特效。
+PNG 文件保留原始名称，在游戏内分帧、缩放、翻转和组合使用。
+同一素材的 Unity Asset Store 页面
+https://assetstore.unity.com/packages/2d/characters/pixel-adventure-1-155360
+
+Pixel Adventure 2 © Pixel Frog
+https://pixelfrog-assets.itch.io/pixel-adventure-2
+作者发布页标注为 CC0 1.0。
+https://creativecommons.org/publicdomain/zero/1.0/
+20 种敌人的 PNG 来自用户指定的公开仓库和提交。
+https://github.com/halissonXD-eng/GameJam3_Team7/tree/ec8682243d483c6372aeb3efb7fc3c57cb3cd29b/Assets/Pixel%20Adventure%202/Assets/Enemies
+原作者未参与本作开发。
+
+本作自制内容
+关卡布局、敌人行为、像素标题、山谷、树木、藤蔓、星门、钥匙、符文、星空岛屿、尾迹和城堡。模式插画由原始精灵与自制场景组合绘制。
+配乐及音效由 OpenAI Sound 为本作生成。
+
+Fusion Pixel Font © 2022 TakWolf
+https://github.com/TakWolf/fusion-pixel-font
+SIL Open Font License 1.1，见 OFL.txt。
+
+Phaser 4 © 2026 Richard Davey, Phaser Studio Inc.
+https://phaser.io/
+MIT License，见 PHASER-LICENSE.md。

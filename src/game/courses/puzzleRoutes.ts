@@ -1,0 +1,40 @@
+// Recorded controls for the three-star guides. Each input lasts eight physics ticks.
+export const puzzleRoutes: Record<string, string> = {
+  初晴水闸: 'rRrrrrrrLlLlllllllrrRrrrrrrlrrrrrrrrLrlIrrrrrrdrlrRrllllllllril',
+  双月花园: 'L<lllrlrlllrR^irL>rrrrrrdrRlllllllldlllllldlllllldiirRlrlrrrlrlIllrlrrrrRrLiiiiiiirRrlrrll',
+  三重书库: 'lRrrrlR<lilllriiiIlRiilriirrrrrrlrrrrrrrL>lL^rrlrllllL<lrrrrlrlrrdrrrRrlrrrlrdlllL<riL>rrrrl',
+  余温藏室:
+    'L<rlrllrlldlrrrrlR>rrrlrrrlrdrlIiiiiiillLlLllllrllrrrrrrrrrrrrrrrrR>rrrrlrrlllrrrdrlllL<lL<lllllllrrRrRrrrrrrrrdlllldllll',
+  潮汐庭院:
+    'lLllllllllLlllrrirRrrrrrlrrrlrRrrrrlrlrliRrrrrrrrrllllLlLllrlrlrrR>rrrrrrlrlllllL<llL<llllllllllllldlllldlrrrrrRrR>rrrrlrrRlIiiiiiiil',
+  星轨中转站:
+    'lLrRrlrlllriRrLirrrlllldrrlldllLrriiilrrrrrrrllL<rrrrrllllldlriiIrrlrlrlrrllllrldllLllllrrrrrrdirLlllrilrRrLirliiiil',
+  光栅迷盘:
+    'ilL<lllllllrrrR>rrrrrrrR>rrrrdrrlrR<rrrrrdrrllllllllllllllllllL<llllllldllllLrrrlirrrrrrrrrrrrrrrrrRrrrrrrrrrrrrRlirlllllllllllllllLllllllllLllllllrlrrrrR>rRrrrrrrdirrlil',
+  霜隙捷径:
+    'rrllllRiLlllriiilL<lLlllllrrrrrrrdrrrrlLlllllllllrrrRrRrrrrrrllL>lllrlllllldrRrrrrrrrrldlrliR<iI^ilrrllrrL>rrrrrrrrrlLlRlrrilril',
+  雷晶阀室:
+    'RrrlirrRrrlrrlrlrrdrrrLliiilldlLlrrrrrrlR<ilL<llllllllllldlllLlLllllllllrrrrrRrLiilllllrllrrrrrdrrrRrrrrrrrlLlllllllllldlllrrrrrrrrrrrrrrrrrrrRrrrrrrrrrllllllllLlllllllllLlllllllrlrrrrrRrRrrrrrl',
+  三极风暴:
+    'rrLiIiiilrlllidrrR<rrrlliiLlRrrrllrlldirrlrllRlL<rllrillrrrrrrrdrrliiL>iL<lllrriilRiIilriiilidrrrR<ilrirlrlidllLlllrlrrRrRrrlllrilldllrrrrrrrrlllldlrirrrlllRlRlrlriirrdrrrllllllllLrrrliirrrrldilllLrR<llrlllrrRrLrlrllilldlllrrrrrrrlLrLrlrilrrrdrrrldllriR<iiI^iiilriilrIiIiilriiil',
+  鸣钟小径: 'LlRrrrrrrrrR>rRrrrrrrrrrdiillllLlllllldllrrrlrR>rrrrrrrrRrR>rlrrrdlrrrllldllllll',
+  双塔对歌: 'lL>rR>lirlillllllrIrRrrrrlrrrrdilllllllLrRrliiilrrrrrrRrRrlrrllilidiillLllllllllldlrrrrrrrrrl',
+  金羽回音:
+    'IlRlllrrrliRrLrrlrlrrldiiRrrrrrrrrrRrrrrrrrrrrldllrrdrlL<lllllllLllllLlllrlllrrrrrrrrrrrrrrrrlllllllllllLllllllrlllrrRrrrrrrrrrrl',
+  偏光风铃:
+    'lR<llrllrriIllrlrrrRlRrrrrrrrrrrrrR>rrrrrrrrrdrlirdiirlIrLrliiiillllllllldllllLllL<llllllllR^lllllllrridrrLiiiiirrrrrrrrrrrrrrrrrrrR>rrrlllllll',
+  流沙接力:
+    'LllllllllllLrllriRrrrrrrrrrrrrRrrrrrrrrrllLllllllllllldirrrrrrrrrrrR>rR>rrrlllrrldlllR<lllllL<lllllllllRllL>rrrrrrrrrrrrrdrrlLllllrl',
+  折镜三重奏:
+    'lLlLllrlrlilI^rRlrrlrlrrldrllrlLrlrlrrrrrrrrrrrR<llL<rlrriiiirR>lilllllrrrrldllllR>ilL<lrriirlildrrRllllrirrrrrrrliLrL>lriirlrL^rllrillrrrllllllllrrrrlllllrrrrrrrR>rrllillllrRrLlllrilrl',
+  烬灯巡礼:
+    'lllLlllllrIiR>rrrrrrdrrrlrlL<lR>rrliirrrrrR>rrrrrrrdrrllLlL<lllllllL<llllllLlllllldlrlrrrrrrrrrrrrrrrrrrrrrrrrrrrrRliirllLlLlllllllllrrrdrrrRrrrrrrlillllllllllllllllllllllllllllLrriirrrrrrrrrrrrrrrrrrrRrrrrlrldlllll',
+  极光八音盒:
+    'iLlrlrlldllrIiR<illrrrrlrrrrrR>rrrrrrrrR>rrrrlLlllllrrRrrrrrrrrrrdrrlllllLlllL<llllllllllllrirrrrrdrrrrrRrrrrrllllllllllllllllLllllrrrrrrrrrRrRrrrrrrrrrrrrlrrlllLlLlllllllllllldlrRrrrrrll',
+  霜夜摆渡:
+    'RlI<lrrrrrRrrrrrldllrlLlllrrrrdrrrrrlLrRrrrrrrrrrrllldlllldlrrrrRrrrrrrrlllllRlRlrlriillrlL<rI<llrrrllRllrllrirlldlrrrRrLliiiirrdrrriIiirrlrlrlrrrrlLlLllllllrlllrrrrrrrdrrrlrlll',
+  陨星接力场:
+    'rrlL<llL>rrrrrrlrrR>rlrrrrrrrlrL>rrrllllllllL<lllrrrdrrrrrrrrrR<rrrrliiidrlrlllLllL<lrlrllllLlRlrlllrlrrrrdrrlrrrrLlllllllllllllllllRrrR>rrrrrrrrrrrrRrrrrrrrrrrdiirl',
+  九曜观星仪:
+    'llLlLllllrirlIiRrlrlrrrrrrrrrrrRrrrrrrrrrrrrrrrlilllllldlLllllllllllllLlllllllllrrRrrrrrrrrrrrrrR>lL^iillllLlllrlL<llllllrirrrrdrrrR>rrrrrrrrrrrrRrrlrrrlrLiiiirlllllLlLllllllllllllllllrdrrrrrrrrrrrRrRrrrrlllllllllllLlLlllllllllllllrrrrrrrrrlrRrrrrrRrrrrrrrrrrdrrrlllllLllllllllllLlllllllllldllrlrrRrrrrrrrrrrrrR>rR>rrrrrrrrrrrlllllllllllllllrrrrl',
+}

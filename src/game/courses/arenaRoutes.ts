@@ -1,0 +1,22 @@
+export const arenaRoutes: Record<string, string> = {
+  飞奔牧场:
+    'LllL<lllllllrllriiiiiiidrrrrrrrlrlR<rlR>rrrlrrrLrrrrrlrrRrrlrllilrirllLrL<rlrllrriiiilriiidllllllllrrrll',
+  空中蜂巢:
+    'lllLlllllllllllrirrRrrrrrrLrrlrrrrrrRrrrrlrlRlrlrrlllldllllL<llllllllllL<lrLllllrriiiiirrrrrrrrrrrrRrrrrrrrrrRrrrrlillllrllllllllll',
+  潮汐增援:
+    'lllllLlrllrldlllllR>iI>rrrrllillriR>rrrrrrrrrrrrrRrrrrrrrR>rlllldlrriidrrrlrLllR^rllrillrirrlllrlriI^iiilrllllllllllllldlrllllrllrriR>lllL>iilrrrrrrrrrrrrr',
+  金标追猎:
+    'lllllllLlllllllR>rrlirrrrRrRrrrrlrlrrrrRrrRrrrrrrllirliilrlllrrrdrrrlL<lllllL<llllrlllllllL<lllrrilL>lrriiirrdiiirrrL>rlrrrrlrR>rrrrrlllllllllLllllllrrrrrRlilrlrrrrl',
+  切线哨塔:
+    'lllLllllllllllLrrR>rrrrrrrrR>rrrrrrrlRrrrrlrlrdrlrlllL<lllllllrldlL<rlllrlrriiLlL>rrrllL<rlllrlridirrrrrrrR>rrrrrrrrrdrrlR<rrrllL<lrllrllldllll',
+  双星共振:
+    'llllllllllllllLlRrrrrrrrrrrrrrrrrrrrRrrrrrrrrdrrrrrllilrrldlllllLllllllllllllLlllrlllrrrR>rrrrRrR>rrrllL<llllllllLrIiirrrrRrrrrrrrdrrrdrllllllllllrll',
+  冰河合围:
+    'LlLlllllllllllLlL>rrrrrrrrrrrrrrrRrrrrrrrrrL>lrrrrllidllrL<rlrrrlllrlrlR<llrlR^rliirrlrrR>rrrrrrdrlllllllldllllllldllrirrrlllLrI^rllllL>rirrldrrrrrr',
+  熔心轮转:
+    'lLllllllllllllL>rilR^irrlrlrrRrrrrrrlrlrrlrrrrrrrrrdrrlrdillL<llrirlirrrlrllL>lR^illlrriL<rrirrdilllllL<lllllllllllldrrrrrrrrrrrrRrrrrrlrrrdrllllllllllL<llllllLrrrrrrRrrrrrrrrdrrrrdlllllllllllll',
+  回声悬庭:
+    'LlLlllllllldlllrrlrirRrRrrrrrrlrdrrrrR>rRrrrrrrrlrrllldllrL<llllllllllrlLlllllllrrrrrrlrRrrrrlR>lrrrllllllllllllL<lrllrrRrrrrrrrrrrrRrRrrrrrrlrdrrlllllllldrI^ilrllllllllLlllllLlllllrllrrrrlRrrrlliiI<rrliirrrRlrlrrrlrlRrrrrlirlrlllllrlllll',
+  群星决斗场:
+    'lL<llllllrlrlL<lrrrR<rlrrrrdrrrRrrrrrrlrR<rlrrrL^rrrrlilllrldlL<lllrlLlLllllrlrrrrrrrrlrlrrrrlllllllLlllllllllldllrRrrrrrrrrrrR>rrrrrrRrrrllllllllllldllllLlllllldlrrrR>lrlirliIiiilrlrrrrrrrrRrrrrrrrrrrrrdrL<llllllllrrLlrllrllllllRllriiildllrldiirrR>llilrIlRiiiilrrrrrRrrrrrrrdrrrL>rlrllllllllldillll',
+}
