@@ -4,7 +4,7 @@ import { type TrialBook, medalNames, findTrial } from '../game/duo.ts'
 import { heroes, type Hero } from '../game/heroes.ts'
 import { clock } from '../game/profile.ts'
 import { icon } from './icons.ts'
-import { button, square } from './screens.ts'
+import { button, modal, pauseSettings } from './dialog.ts'
 
 export type TrialPage = 'duos' | 'duo-brief' | 'duo-end'
 const portrait = (id: Hero) =>
@@ -16,8 +16,7 @@ const stamp = (n: number) =>
   `<span class="duo-stamp mark-${n}">${n ? icon(n === 3 ? 'crown' : 'star') : ''}${medalNames[n]}</span>`
 
 function panel(title: string, kind: string, body: string, close = 'back') {
-  return `<div class="veil bay-veil"><section class="dialog duo-panel ${kind}" role="dialog" aria-label="${title}">
-  <h2>${title}</h2>${square(close, '关闭', 'close')}${body}</section></div>`
+  return modal(title, body, close, 'duo-panel ' + kind, 'bay')
 }
 
 export function duoPanel(page: TrialPage, id: string, book: TrialBook, w: BayWorld) {
@@ -85,7 +84,7 @@ export function duoPause(w: BayWorld, lost: boolean, switcher = '') {
     lost ? '再试一次' : '试炼暂停',
     'bay-pause',
     `
-   <div class="exp-actions"><p><b>${t.name}</b>　${w.objective}</p><p>${w.hint}</p>
+   ${lost ? '' : pauseSettings()}<div class="exp-actions"><p><b>${t.name}</b>　${w.objective}</p><p>${w.hint}</p>
    <p>金章 · ${t.gold} 秒内无伤收齐水果</p>
    ${button(lost ? 'retry' : 'back', lost ? '重新挑战' : '继续试炼', lost ? 'restart' : 'play', 'primary')}
    <div>${small('pilot', '通关示范')}${small('duos', '试炼选关')}${small('manual', '航行手册')}${small(lost ? 'home' : 'retry', lost ? '返回首页' : '重新挑战')}</div>

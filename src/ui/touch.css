@@ -1,4 +1,5 @@
 @import './pad.css';
+@import './pad-editor.css';
 
 :root {
   -webkit-touch-callout: none;
@@ -36,31 +37,31 @@
 [data-touch] .launch {
   font-size: max(11px, 7.5rem);
 }
-[data-touch] {
+[data-mobile] {
   --tool-top: max(6px, 6rem, env(safe-area-inset-top));
   --tool-right: max(5px, 7rem, var(--safe-right));
   --tool-gap: max(3rem, 4px);
   --tool-width: max(36px, 21rem);
   --tool-height: max(36px, 22rem);
 }
-[data-touch] #ui > .tools {
+[data-mobile] #ui > .tools {
   top: var(--tool-top);
   right: var(--tool-right);
   gap: var(--tool-gap);
 }
-[data-touch] .tools .square,
-[data-touch] .wardrobe .square {
+[data-mobile] .tools .square,
+[data-mobile] .wardrobe .square {
   width: var(--tool-width);
   height: var(--tool-height);
 }
-[data-touch] .tools .square .icon {
+[data-mobile] .tools .square .icon {
   height: max(16px, 11rem);
   width: max(16px, 11rem);
 }
-[data-touch] :is(.time, .duo-clock) {
+[data-mobile] :is(.time, .duo-clock) {
   right: calc(var(--tool-right) + 3 * (var(--tool-width) + var(--tool-gap)));
 }
-[data-touch] .dialog {
+[data-mobile] .dialog {
   max-height: calc(100dvh - env(safe-area-inset-top) - var(--safe-bottom) - 10px);
   overflow: auto;
   overscroll-behavior: contain;
@@ -68,30 +69,29 @@
   justify-content: safe center;
   scrollbar-width: thin;
 }
-[data-touch] .veil {
+[data-mobile] .veil {
   padding: env(safe-area-inset-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   grid-template-rows: minmax(0, 1fr);
 }
-[data-touch] .dialog > * {
+[data-mobile] .dialog > * {
   flex-shrink: 0;
 }
-[data-touch] .dialog > .square,
-[data-touch] .fleet-head .square {
+[data-mobile] .dialog > .dialog-close {
   min-width: 30px;
   min-height: 30px;
 }
-[data-touch] .chapter-tabs button,
-[data-touch] .watch button {
+[data-mobile] .chapter-tabs button,
+[data-mobile] .watch button {
   min-height: 30px;
 }
-[data-touch] .home:has(.launchpad) {
+[data-mobile] .home:has(.launchpad) {
   padding-bottom: max(8rem, var(--safe-bottom));
 }
-[data-touch] .launchpad .button:not(.square) {
+[data-mobile] .launchpad .button:not(.square) {
   height: max(36px, 28rem);
   font-size: max(13px, 10rem);
 }
-[data-touch] .quick-play {
+[data-mobile] .quick-play {
   min-height: 30px;
   font-size: max(12px, 8.5rem);
 }
@@ -113,7 +113,7 @@
 .phone-link:is(:focus-visible, :hover) {
   color: var(--honey);
 }
-[data-touch] :is(.phone-link, .workshop-link, .how) {
+[data-mobile] :is(.phone-link, .workshop-link, .how) {
   min-height: 30px;
   font-size: max(12px, 8rem);
   bottom: max(5rem, var(--safe-bottom));
@@ -130,32 +130,32 @@
     bottom: max(16rem, var(--safe-bottom));
     font-size: 10rem;
   }
-  [data-touch] .home:has(.launchpad) {
+  [data-mobile] .home:has(.launchpad) {
     padding-bottom: 45rem;
   }
-  [data-touch] #ui > .tools:has([data-action='chart']) {
+  [data-mobile] #ui > .tools:has([data-action='chart']) {
     display: grid;
     grid-template-columns: repeat(2, auto);
   }
-  [data-touch] .tip.bay-tip.over-hero {
+  [data-mobile] .tip.bay-tip.over-hero {
     top: max(98px, 75rem);
   }
 }
 @media (max-aspect-ratio: 2/3) {
-  [data-touch] .launchpad .button:not(.square) {
+  [data-mobile] .launchpad .button:not(.square) {
     height: max(46px, 36rem);
     font-size: max(16px, 12rem);
   }
-  [data-touch] .quick-play {
+  [data-mobile] .quick-play {
     font-size: 11rem;
   }
 }
 @media (max-aspect-ratio: 3/2), (max-width: 675px) {
-  [data-touch] .time {
+  [data-mobile] .time {
     display: none;
   }
-  [data-touch] .time.crown-time,
-  [data-touch] .duo-clock {
+  [data-mobile] .time.crown-time,
+  [data-mobile] .duo-clock {
     display: flex;
     right: max(6px, var(--safe-right));
     top: calc(var(--tool-top) + var(--tool-height) + var(--tool-gap));
@@ -163,16 +163,16 @@
 }
 
 @media (max-width: 359px) {
-  [data-touch] #ui:has(.hud) > .tools {
+  [data-mobile] #ui:has(.hud) > .tools {
     display: grid;
     grid-template-columns: repeat(2, auto);
   }
-  [data-touch] #ui:has(.tools button:nth-child(3)) :is(.crown-time, .duo-clock) {
+  [data-mobile] #ui:has(.tools button:nth-child(3)) :is(.crown-time, .duo-clock) {
     top: calc(var(--tool-top) + 2 * (var(--tool-height) + var(--tool-gap)));
   }
 }
 
-[data-touch]
+[data-mobile]
   :is(
     .collection,
     .text-button,
@@ -191,28 +191,28 @@
   ) {
   min-height: 30px;
 }
-[data-touch] .levels-dialog h2 {
+[data-mobile] .levels-dialog h2 {
   min-height: max(15rem, 22px);
 }
-[data-touch] .levels-dialog {
+[data-mobile] .levels-dialog {
   gap: 2.5rem;
 }
-[data-touch] .trial-toggle button,
-[data-touch] .fleet-tabs button,
-[data-touch] .phone-grid button {
+[data-mobile] .trial-toggle button,
+[data-mobile] .fleet-tabs button,
+[data-mobile] .phone-grid button {
   font-size: max(12px, 8.5rem);
 }
-[data-touch] .preferences .option-body p,
-[data-touch] .fleet-panel p,
-[data-touch] .job-sheet li,
-[data-touch] .phone-grid .touch-picker {
+[data-mobile] .preferences .option-body p,
+[data-mobile] .fleet-panel p,
+[data-mobile] .job-sheet li,
+[data-mobile] .phone-grid .touch-picker {
   font-size: max(12px, 8.25rem);
 }
-[data-touch] .dialog:has(.result) {
+[data-mobile] .dialog:has(.result) {
   gap: 4rem;
   padding-block: 10rem;
 }
-[data-touch] .dialog .save-warning {
+[data-mobile] .dialog .save-warning {
   color: #ffe18b;
 }
 [data-update] .phone-link::after {
@@ -221,53 +221,53 @@
   color: var(--honey);
 }
 @media (max-height: 345px) and (orientation: landscape) {
-  [data-touch] .home:has(.launchpad) h1 img {
+  [data-mobile] .home:has(.launchpad) h1 img {
     width: min(193rem, 60vw);
   }
-  [data-touch] .home:has(.launchpad) {
+  [data-mobile] .home:has(.launchpad) {
     gap: 3rem;
     padding-bottom: max(15rem, var(--safe-bottom));
   }
-  [data-touch] .levels-dialog {
+  [data-mobile] .levels-dialog {
     width: min(90vw, 371rem);
     padding-block: 6rem;
   }
-  [data-touch] .levels-dialog .levelbar {
-    padding-left: 31px;
+  [data-mobile] .levels-dialog .levelbar {
+    padding-right: 31px;
   }
-  [data-touch] .levels-dialog h2 {
+  [data-mobile] .levels-dialog h2 {
     min-height: 16rem;
   }
-  [data-touch] .levels-dialog .level-footer {
+  [data-mobile] .levels-dialog .level-footer {
     min-height: 10rem;
   }
-  [data-touch] .dialog.fleet-panel,
-  [data-touch] .preferences:has(.phone-grid) {
+  [data-mobile] .dialog.fleet-panel,
+  [data-mobile] .preferences:has(.phone-grid) {
     width: min(94vw, 406rem);
   }
-  [data-touch] .fleet-panel {
+  [data-mobile] .fleet-panel {
     gap: 3rem;
   }
-  [data-touch] .request-list {
+  [data-mobile] .request-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  [data-touch] .request-board {
+  [data-mobile] .request-board {
     grid-template-columns: 1.25fr 1fr;
   }
-  [data-touch] .request {
+  [data-mobile] .request {
     font-size: 9rem;
     min-height: 34px;
     padding-inline: 2rem;
   }
-  [data-touch] .request .icon {
+  [data-mobile] .request .icon {
     width: 6rem;
   }
-  [data-touch] .quay {
+  [data-mobile] .quay {
     max-height: 89rem;
   }
 }
 @media (max-aspect-ratio: 1/1) {
-  [data-touch]
+  [data-mobile]
     :is(
       .collection,
       .text-button,
@@ -280,40 +280,327 @@
     ) {
     min-height: 36px;
   }
-  [data-touch] .preferences .option-tabs button {
+  [data-mobile] .preferences .option-tabs button {
     font-size: max(11px, 8.5rem);
   }
 }
-[data-touch] .extras .square {
+[data-mobile] .extras .square {
   min-width: 30px;
 }
 @media (orientation: landscape) and (max-height: 460px) {
-  [data-touch] .dialog.fleet-panel {
+  [data-mobile] .dialog.fleet-panel {
     padding-bottom: 7rem;
     gap: 3rem;
   }
-  [data-touch] .fleet-panel .fleet-head {
+  [data-mobile] .fleet-panel .fleet-head {
     margin-bottom: 1rem;
   }
-  [data-touch] .quay {
+  [data-mobile] .quay {
     max-height: 85rem;
   }
-  [data-touch] .preferences:not(:has(.phone-grid)) {
+  [data-mobile] .preferences:not(:has(.phone-grid)) {
     width: min(94vw, 326rem);
   }
-  [data-touch] .artifact {
+  [data-mobile] .artifact {
     min-height: 25px;
   }
 }
 @media (orientation: landscape) and (max-height: 345px) {
-  [data-touch] .levels-dialog .chapter-tabs button,
-  [data-touch] .dialog.fleet-panel :is(.fleet-tabs button, .climates button) {
+  [data-mobile] .levels-dialog .chapter-tabs button,
+  [data-mobile] .dialog.fleet-panel :is(.fleet-tabs button, .climates button) {
     min-height: 26px;
   }
-  [data-touch] .preferences {
+  [data-mobile] .preferences {
     padding-block: 7rem;
   }
-  [data-touch] .dialog:has(.result) {
+  [data-mobile] .dialog:has(.result) {
     gap: 3rem;
+  }
+}
+
+[data-custom][data-touch] #ui:has(.touch) .tip:not(.over-hero) {
+  left: var(--hint-x);
+  top: var(--hint-y);
+  bottom: auto;
+  max-width: var(--hint-width);
+  transform: translate(-50%, -50%);
+}
+.dialog > .pause-phone {
+  display: none;
+  position: absolute;
+  left: 5rem;
+  top: 5rem;
+  width: max(30px, 19rem);
+  height: max(30px, 20rem);
+  color: #a4fff6;
+  --surface: #2f687b;
+  --light: #71b8bf;
+  --dim: #163458;
+}
+[data-mobile] .dialog:has(.pause-phone) .fleet-head {
+  padding-left: max(24rem, 30px);
+}
+[data-mobile] .dialog > .pause-phone {
+  display: flex;
+}
+[data-mobile] .dialog > :is(.dialog-close, .pause-phone) .icon {
+  width: max(14px, 10rem);
+  height: max(14px, 10rem);
+}
+[data-mobile] .preferences:has(.mixers) {
+  width: min(95vw, 399rem);
+}
+[data-mobile] .preferences {
+  gap: 4rem;
+}
+[data-mobile] .dialog.preferences .phone-grid button,
+[data-mobile] .mixers button {
+  white-space: nowrap;
+}
+[data-mobile] .dialog.preferences .phone-grid button {
+  font-size: max(12px, 9rem);
+}
+[data-mobile] .option-body:has(.phone-grid) {
+  gap: 3rem;
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  [data-mobile] .preferences:has(.phone-grid) {
+    width: min(94vw, 430rem);
+  }
+  [data-mobile] .phone-grid {
+    grid-template-columns: 26% minmax(0, 1fr);
+    gap: 8rem;
+  }
+  [data-mobile] .phone-controls {
+    gap: 3rem;
+  }
+  [data-mobile] .preferences .option-body p {
+    line-height: 1.25;
+  }
+  [data-mobile] .preferences .phone-note {
+    padding-top: 3rem;
+  }
+  [data-mobile] .preferences:has(.phone-grid) {
+    padding-block: 7rem;
+  }
+  [data-mobile] .phone-grid button {
+    padding-block: 2rem 3rem;
+  }
+}
+@media (max-aspect-ratio: 7/5) {
+  [data-mobile] .preferences:has(.mixers) {
+    width: min(94vw, 271rem);
+  }
+}
+@media (max-height: 355px) and (orientation: landscape) {
+  [data-mobile] .phone-note {
+    display: none;
+  }
+}
+[data-mobile][data-large-type]:has(.veil) {
+  font-size: min(0.44dvh, 0.41vw);
+}
+[data-mobile][data-large-type] .home:has(.launchpad) h1 img {
+  width: min(206rem, 73vw);
+}
+[data-mobile][data-large-type] .launchpad .button:not(.square) {
+  font-size: max(15px, 12rem);
+  height: max(38px, 31rem);
+}
+[data-mobile][data-large-type] .quick-play,
+[data-mobile][data-large-type] :is(.phone-link, .how, .workshop-link) {
+  font-size: max(13px, 10rem);
+}
+[data-mobile][data-large-type] #ui .stage-name {
+  font-size: max(14px, 10rem);
+}
+[data-mobile][data-large-type] #ui #mission,
+[data-mobile][data-large-type] #ui :is(.time, .duo-clock, .trial-chip, .bay-party, .bay-echo) {
+  font-size: max(13px, 9.5rem);
+}
+[data-mobile][data-large-type] #ui .tip:not(.over-hero) {
+  font-size: clamp(14px, 9.5rem, 21px);
+}
+[data-mobile][data-large-type] #ui .hud :is(.lives, .count) {
+  height: max(21px, 21rem);
+}
+[data-mobile][data-large-type] #ui .hud .count {
+  font-size: max(14px, 11rem);
+}
+[data-mobile][data-large-type] #ui .hud .lives .icon {
+  width: max(13px, 11rem);
+  height: max(13px, 11rem);
+}
+@media (max-height: 340px) and (orientation: landscape) {
+  [data-mobile][data-large-type] .home:has(.launchpad) h1 img {
+    width: 160rem;
+  }
+}
+
+/* Keep the status panels clear when larger text adds a second row. */
+[data-mobile][data-large-type] {
+  --life-height: max(21px, 21rem);
+  --hud-top: max(10rem, var(--safe-top));
+  --second-row: calc(var(--hud-top) + var(--life-height) + 3rem);
+}
+[data-mobile][data-large-type] #ui :is(.bay-party, .trial-chip) {
+  top: var(--second-row);
+}
+[data-mobile][data-large-type] #ui .bay-echo {
+  top: calc(var(--second-row) + 21rem);
+}
+@media (max-aspect-ratio: 3/2) {
+  [data-mobile][data-large-type] #ui .sea-charge {
+    top: calc(var(--hud-top) + 2 * var(--life-height) + 7rem);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  [data-mobile][data-large-type] {
+    --second-row: calc(var(--hud-top) + 2 * var(--life-height) + 6rem);
+  }
+}
+@media (max-width: 399px) {
+  [data-mobile][data-large-type] #ui:has(.hud) > .tools {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+  }
+  [data-mobile][data-large-type] #ui:has(.tools button:nth-child(3)) :is(.crown-time, .duo-clock) {
+    top: calc(var(--tool-top) + 2 * (var(--tool-height) + var(--tool-gap)));
+  }
+}
+[data-mobile] .dialog {
+  max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 10px);
+  scrollbar-color: #6889bb #152143;
+}
+[data-custom] #ui .touch button.over-hero {
+  opacity: 0.45;
+}
+[data-custom] #ui .touch button.held.over-hero {
+  opacity: 0.66;
+}
+@media (orientation: landscape) {
+  [data-mobile] .dialog.reel-dialog {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    justify-items: center;
+    gap: 5rem;
+    padding-block: 10rem;
+  }
+  [data-mobile] .reel-dialog > :is(h2, p, div) {
+    grid-column: 1/-1;
+  }
+  [data-mobile] .reel-dialog > .button:not(.square) {
+    width: 102rem;
+    height: 27rem;
+  }
+  [data-mobile] .dialog.bay-pause {
+    width: min(308rem, 90vw);
+    padding-block: 9rem;
+    gap: 4rem;
+  }
+  [data-mobile] .bay-pause .exp-actions {
+    gap: 4rem;
+  }
+  [data-mobile] .bay-pause .exp-actions > div:has(> button:nth-child(6)) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  [data-mobile] .bay-pause .exp-actions > div > button {
+    min-height: max(30px, 22rem);
+  }
+  [data-mobile][data-large-type] .exp-story .exp-banner {
+    max-height: 68rem;
+  }
+  [data-mobile][data-large-type] .exp-depart .roster {
+    gap: 1rem;
+  }
+  [data-mobile][data-large-type] .exp-depart .member {
+    min-height: 25rem;
+    height: 27rem;
+  }
+  [data-mobile][data-large-type] .exp-depart .member .portrait {
+    width: 23rem;
+    height: 23rem;
+  }
+  [data-mobile][data-large-type] .dialog.exp-depart {
+    gap: 4rem;
+  }
+  [data-mobile][data-large-type] .dialog.mode-dialog {
+    gap: 3rem;
+    padding-block: 7rem;
+  }
+  [data-mobile][data-large-type] .mode-card {
+    padding-bottom: 4rem;
+    gap: 3rem;
+  }
+  [data-mobile][data-large-type] .levels-dialog {
+    gap: 1.5rem;
+    padding-block: 6rem;
+  }
+  [data-mobile][data-large-type] .levels-dialog .choices {
+    gap: 2rem;
+  }
+  [data-mobile][data-large-type] .levels-dialog .choice {
+    height: max(30px, 26rem);
+  }
+  [data-mobile][data-large-type] .levels-dialog .level-footer {
+    min-height: 9rem;
+  }
+  [data-mobile][data-large-type] .dialog.infinite-lobby {
+    gap: 3rem;
+  }
+  [data-mobile][data-large-type] .voyage-cover img {
+    aspect-ratio: 2.6/1;
+  }
+  [data-mobile][data-large-type] .dialog.haven-panel .quay {
+    max-height: 78rem;
+  }
+}
+
+.stage-name .lens {
+  position: absolute;
+  inset: 0;
+  justify-content: flex-start;
+  align-items: flex-start;
+  width: 100%;
+  height: 100%;
+  padding: 3rem 2rem;
+  color: #ffe07c;
+  z-index: 2;
+}
+.stage-name .lens .icon {
+  width: 8rem;
+  height: 8rem;
+}
+#ui .stage-name:has(.lens) {
+  padding-inline: 11rem;
+  min-height: 32px;
+}
+.stage-name .lens[aria-pressed='true'] {
+  color: #92ffe6;
+}
+#ui .stage-name:has(.lens:focus-visible) {
+  box-shadow: inset 0 0 0 1rem #fff;
+}
+@media (max-width: 460px) {
+  #ui .stage-name:has(.lens) {
+    max-width: 44vw;
+  }
+  #ui .stage-name:has(.lens) b {
+    display: block;
+    margin: 0;
+  }
+}
+
+@media (max-height: 310px) and (orientation: landscape) {
+  [data-mobile] .dialog.preferences {
+    padding-top: 13px;
+  }
+  [data-mobile] .fleet-panel .fleet-head {
+    min-height: 30px;
+  }
+}
+@media (max-width: 390px) {
+  [data-mobile] .dialog.fleet-panel:has(.pause-phone) .fleet-head h2 {
+    font-size: 10rem;
   }
 }

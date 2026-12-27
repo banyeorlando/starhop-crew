@@ -1,3 +1,5 @@
+import type { Point } from './schema.ts'
+
 export const LAYOUT_KEY = 'starhop-crew.settings.1'
 export const defaults = {
   left: 'KeyA',
@@ -29,11 +31,18 @@ export function isScenery(value: unknown): value is Scenery {
 export function nextScenery(value: Scenery): Scenery {
   return value === 'soft' ? 'simple' : value === 'simple' ? 'full' : 'soft'
 }
+export type PadKeys = Record<Action, Point>
+export type PadLayouts = Partial<Record<'landscape' | 'portrait', PadKeys>>
 export interface Settings {
+  layout: PadLayouts
+  zoom: 100 | 125 | 150
+  largeType: boolean
   scenery: Scenery
   touch: 'auto' | 'on' | 'off'
   large: boolean
   southpaw: boolean
+  fps: 0 | 30 | 60
+  showFps: boolean
   keys: Record<Action, string>
   music: number
   effects: number
@@ -54,6 +63,11 @@ export function readSettings(raw: string | null): Settings {
     touch: 'auto',
     large: false,
     southpaw: false,
+    layout: {},
+    zoom: 100,
+    largeType: false,
+    fps: 0,
+    showFps: false,
   }
   try {
     const v = JSON.parse(raw ?? 'null')
@@ -70,6 +84,19 @@ export function readSettings(raw: string | null): Settings {
     if (v?.touch === 'on' || v?.touch === 'off') base.touch = v.touch
     base.large = v?.large === true
     base.southpaw = v?.southpaw === true
+    if (v?.fps === 30 || v?.fps === 60) base.fps = v.fps
+    base.showFps = v?.showFps === true
+    if (v?.zoom === 125 || v?.zoom === 150) base.zoom = v.zoom
+    base.largeType = v?.largeType === true
+    const ratio = (n: unknown) => typeof n === 'number' && n >= 0 && n <= 1
+    for (const name of ['landscape', 'portrait'] as const) {
+      const keys = v?.layout?.[name]
+      if (keys && actions.every((id) => ratio(keys[id]?.x) && ratio(keys[id]?.y))) {
+        const valid = {} as PadKeys
+        for (const id of actions) valid[id] = { x: keys[id].x, y: keys[id].y }
+        base.layout[name] = valid
+      }
+    }
     if (isScenery(v?.scenery)) base.scenery = v.scenery
   } catch {
     /* Keep defaults. */

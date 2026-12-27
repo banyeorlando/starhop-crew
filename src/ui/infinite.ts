@@ -1,4 +1,5 @@
-import { touchControls } from './touch.ts'
+import { pauseSettings } from './dialog.ts'
+import { overviewButton, touchControls } from './touch.ts'
 import { asset } from '../art/resources.ts'
 import { info, levels, modes, modeNames, numberInMode } from '../game/levels.ts'
 import type { Guide } from '../game/guide.ts'
@@ -278,7 +279,7 @@ export function infiniteView(f: Fleet, view: SeaPage) {
       return panel(
         '冒险暂停',
         'adventure-pause',
-        `<h3>${heading(t!)}</h3>
+        `${pauseSettings()}<h3>${heading(t!)}</h3>
      <p>${roomFor(t!, itinerary(t!)[0][t!.fork].index).level.tip}</p>
      ${pile(t!)}
      <p class="fleet-note">保存离开后，从本站入口和入场生命继续。</p>
@@ -317,7 +318,7 @@ export function battleView(fight: Fight, muted: boolean, fullscreen: boolean, gu
     `<div class="tools">${tools(muted, fullscreen, !guide)}</div>
  <div class="hud sea-hud"><div id="sea-life" class="lives">${heartRow(r.hearts, r.maxHearts)}</div>
  <div class="count"><i style="background-image:url('${asset('art/fruit/' + r.level.fruit + '.png')}')"></i><span id="sea-fruit"></span><small> / ${r.level.fruitSpots.length}</small></div></div>
- <div class="stage-name"><b>第 ${t.cleared + 1} ${kindLabel(t.kind)}</b>${r.level.name}<span id="mission">${mission(r)[0]}</span><div class="track"><i></i></div></div>
+ <div class="stage-name">${overviewButton()}<b>第 ${t.cleared + 1} ${kindLabel(t.kind)}</b>${r.level.name}<span id="mission">${mission(r)[0]}</span><div class="track"><i></i></div></div>
  <div class="time" id="sea-clock"></div>` +
     (guide
       ? `<div class="watch pilot-controls"><strong>通关示范</strong><span id="guide-act"></span>${small('speed', guide.speed + '×')}${small('hold', guide.paused ? '播放' : '暂停')}${small('back', '返回')}</div>`

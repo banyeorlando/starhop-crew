@@ -1,3 +1,4 @@
+import { closeButton } from '../ui/dialog.ts'
 import { type EnemyKind } from '../game/enemies.ts'
 import { isMode, levels, chapter, chapters, type Mode } from '../game/levels.ts'
 import { blank, type Kind, type Board } from './board.ts'
@@ -152,7 +153,7 @@ function edit(fn: (b: Board) => void) {
 }
 
 function open(title: string, content: string, wide = false) {
-  sheet.innerHTML = `<div class="modal-title"><h2 id="dialog-heading">${title}</h2>${button('close', '', 'close', 'quiet', '关闭')}</div>
+  sheet.innerHTML = `<div class="modal-title"><h2 id="dialog-heading">${title}</h2>${closeButton('close', true)}</div>
    <div class="modal-body">${content}</div>`
   sheet.classList.toggle('catalog', wide)
   if (!sheet.open) sheet.showModal()

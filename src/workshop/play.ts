@@ -5,7 +5,8 @@ import { Stage } from '../art/stage.ts'
 import { AudioBus } from '../game/audio.ts'
 import { bindings, ControlsPad, type Button } from '../game/controls.ts'
 import { clock } from '../game/profile.ts'
-import { STEP } from '../game/run.ts'
+import { FixedClock, frameSeconds, gameFps } from '../game/timing.ts'
+import { PerformanceDisplay } from '../ui/performance.ts'
 import { mission } from '../ui/screens.ts'
 import { bindTouch, playfield, sizeTouch, touching } from '../ui/touch.ts'
 import { LAYOUT_KEY, readSettings } from '../game/devices.ts'
@@ -18,6 +19,7 @@ let zone: HTMLElement
 let host: HTMLElement
 let ui: HTMLElement
 const pad = new ControlsPad()
+const performanceDisplay = new PerformanceDisplay()
 let engine: Phaser.Game | undefined
 let scene: Preview | undefined
 let session: Session | undefined
@@ -33,7 +35,7 @@ class Preview extends Phaser.Scene {
   private sky?: ReturnType<typeof landscape>
   private bus!: AudioBus
   private current?: Session
-  private clocks = 0
+  private readonly simulation = new FixedClock()
   private lastSize = ''
   private held = false
 
@@ -53,6 +55,7 @@ class Preview extends Phaser.Scene {
       return
     }
     prepareAssets(this)
+    resizeControls()
     this.bus = new AudioBus(this, muted)
     scene = this
     if (session) this.begin(session)
@@ -97,7 +100,7 @@ class Preview extends Phaser.Scene {
   begin(s: Session) {
     this.current = s
     this.held = false
-    this.clocks = 0
+    this.simulation.clear()
     this.layout()
     this.refresh()
   }
@@ -157,16 +160,17 @@ class Preview extends Phaser.Scene {
     this.current = undefined
     this.game.loop.sleep()
   }
-  update(_: number, delta: number) {
+  update(time: number, delta: number) {
     const s = this.current
+    performanceDisplay.frame(time, !s || this.held || s.paused || document.hidden)
     if (!s || this.held || s.paused || !this.stage || !this.sky) return
     if (host.clientWidth + '/' + host.clientHeight !== this.lastSize) this.layout()
-    const dt = Math.min(0.066, delta / 1000) * s.speed
+    const dt = frameSeconds(delta) * s.speed
     const wasReady = s.ready
-    this.clocks += dt
-    while (this.clocks >= STEP && !s.done) {
+    const steps = this.simulation.advance(dt)
+    for (let i = 0; i < steps && !s.done; i++) {
+      this.simulation.capture(s.run)
       s.tick(pad.sample())
-      this.clocks -= STEP
     }
     const r = s.run
     if (wasReady && !s.ready) this.bus.musicFor(true, r.level.mode)
@@ -175,7 +179,7 @@ class Preview extends Phaser.Scene {
       this.bus.cue(event.type)
     }
     r.events.length = 0
-    this.sky(r.elapsed, this.stage.update(r, dt))
+    this.sky(r.elapsed, this.stage.update(r, dt, this.simulation.position(r)))
     this.overlay()
     this.status()
     if (!s.done) return
@@ -244,7 +248,9 @@ function resizeControls() {
   } catch {
     // Playtesting also works without local storage.
   }
-  sizeTouch(readSettings(settings))
+  const prefs = readSettings(settings)
+  sizeTouch(prefs)
+  if (engine) performanceDisplay.apply(engine.loop, prefs)
 }
 
 // Keep DOM access behind the first preview, even in a single-file IIFE.
@@ -330,6 +336,7 @@ export function preview(
       width: 480,
       height: 270,
       scene: [Preview],
+      fps: gameFps,
       scale: { mode: Phaser.Scale.NONE },
       input: { mouse: false, touch: false, keyboard: false },
       pixelArt: true,

@@ -1,6 +1,7 @@
+import type { Point } from '../game/schema.ts'
 import type { GameObjects, Scene } from 'phaser'
 import { firePhase, sawX, type Run, type RunEvent } from '../game/run.ts'
-import { cameraOffset, towerOffset, type Viewport } from '../ui/layout.ts'
+import { frameCamera, sceneryBounds, type Viewport } from '../ui/layout.ts'
 import type { Hero } from '../game/heroes.ts'
 import { shadow, type Crew, type Flair, type Shadow } from '../game/crew.ts'
 import { Avatar, Projection, RelayArt, paintWisp } from './relay.ts'
@@ -54,7 +55,8 @@ export class Stage {
     if (!crew && (level.mode === 'keys' || level.mode === 'runes')) this.motions.push(attachPuzzles(scene, run))
     if (level.mode === 'arena') this.motions.push(attachArena(scene, run))
     if (level.mode === 'trail' || level.mode === 'tower') this.motions.push(attachTraversal(scene, run))
-    if (enclosed && !crew) frameRoom(scene, run, view)
+    const bounds = sceneryBounds(view, enclosed ? level.width : 0)
+    if (enclosed && !crew) frameRoom(scene, run, bounds)
     for (const enemy of run.enemies) this.motions.push(animateEnemy(scene, run, enemy))
     for (const [i, p] of run.platforms.entries()) {
       const { x, y, width } = p
@@ -94,7 +96,7 @@ export class Stage {
             .setDepth(1)
         continue
       }
-      const rows = grounded ? Math.ceil((view.height - view.offsetY - y) / 16) + 2 : 3
+      const rows = grounded ? Math.ceil((bounds.height - bounds.offsetY - y) / 16) + 2 : 3
       terrain(scene, theme, x, y, width / 16, rows)
       if (enclosed) {
         for (const u of [45, 129, 252, 328]) plant(scene, theme, 'tufts', u, y + 1, 0.7)
@@ -178,22 +180,21 @@ export class Stage {
     this.update(run, 1)
   }
 
-  update(run: Run, dt: number) {
+  update(run: Run, dt: number, position: Point = run) {
     const { width } = this.view
-    const target =
-      run.level.mode !== 'trail'
-        ? (run.level.width - width) / 2
-        : Math.max(0, Math.min(run.level.width - width, run.x - width * 0.34))
-    if (Math.abs(this.scroll - target) > width * 0.58) this.scroll = target
-    else this.scroll += (target - this.scroll) * (1 - Math.exp(-dt * 10))
-    const rise =
-      run.level.mode === 'tower'
-        ? towerOffset(this.view, run.y, run.level.goal.y)
-        : run.level.mode === 'trail'
-          ? cameraOffset(this.view, run.y)
-          : this.view.offsetY
+    const target = frameCamera(this.view, run.level, position)
+    if (Math.abs(this.scroll - target.x) > width * 0.45) this.scroll = target.x
+    else this.scroll += (target.x - this.scroll) * (1 - Math.exp(-dt * 10))
+    const rise = -target.y
     if (Math.abs(rise - this.rise) > this.view.height * 0.45) this.rise = rise
     this.rise += (rise - this.rise) * (1 - Math.exp(-dt * (rise > this.rise ? 20 : 9)))
+    const track = this.view.tracking
+    if (track) {
+      // A fall or a sudden teleport can outrun the camera easing.
+      const border = Math.min(width * 0.3, track.side + 12)
+      this.scroll = Math.max(position.x - width + border, Math.min(position.x - border, this.scroll))
+      this.rise = Math.min(track.feet - Math.min(position.y, 224), Math.max(33 - position.y, this.rise))
+    }
     this.scene.cameras.main.setScroll(Math.round(this.scroll), -Math.round(this.rise))
     for (const motion of this.motions) motion(run.elapsed)
     this.fruit.forEach((sprite, i) => {
@@ -201,6 +202,8 @@ export class Stage {
       else sprite.setY(run.level.fruitSpots[i].y + Math.round(Math.sin(run.elapsed * 4 + i * 0.85) * 2))
     })
     const frame = shadow(run, this.crew?.actor ?? this.character)
+    frame.x = position.x
+    frame.y = position.y
     const bump = frame.pose === 'hit' ? Math.sin(run.hurtTime * 6) * 13 : 0
     this.hero.show(frame, bump)
     this.hero.sprite.setAlpha(run.invincible && Math.sin(run.elapsed * 32) > 0 ? 0.46 : 1)

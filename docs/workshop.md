@@ -2,7 +2,7 @@
 
 这是给关卡设计者使用的独立工作台。运行 `npm run dev`，在终端显示的网址后加上 `/workshop.html`。构建后用 `npm run preview` 也能打开相同路径。工坊与游戏共用美术、物理和关卡模块，草稿独立保存在当前浏览器。
 
-也可以直接[打开网页版工坊](https://banyeorlando.github.io/starhop-crew/workshop.html)。手机点「试玩」后，按住方向键滑动换向，点 ↑ 跳跃，点 ↓ 下穿浮台。按键大小和左右手位置沿用同一站点的「手机畅玩」设置。首次离线前请在[游戏首页](https://banyeorlando.github.io/starhop-crew/)的「手机畅玩」中确认「离线已就绪」。
+也可以直接[打开网页版工坊](https://banyeorlando.github.io/starhop-crew/workshop.html)。手机点「试玩」后，按住方向键滑动换向，点 ↑ 跳跃，点 ↓ 下穿浮台。试玩沿用同一站点的自定义按键位置、按键大小、镜头倍率和帧率偏好。首次离线前请在[游戏首页](https://banyeorlando.github.io/starhop-crew/)的「手机畅玩」中确认「离线已就绪」。
 
 打包后的 `dist/STARHOP-WORKSHOP.html` 含完整工坊和试玩资源。离线使用时，可将它与 `dist/STARHOP-CREW.html` 放在同一目录，便于从工坊返回游戏。
 

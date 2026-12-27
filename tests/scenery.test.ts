@@ -16,6 +16,11 @@ test('旧设备默认采用柔和远景，三档背景能独立保留且不改�
       touch: 'auto',
       large: false,
       southpaw: false,
+      layout: {},
+      zoom: 100,
+      largeType: false,
+      fps: 0,
+      showFps: false,
     })
   }
   for (const scenery of ['soft', 'simple', 'full'] as const) {

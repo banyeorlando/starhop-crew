@@ -1,4 +1,4 @@
-import { touchControls, touching } from './touch.ts'
+import { overviewButton, touchControls, touching } from './touch.ts'
 import { asset } from '../art/resources.ts'
 import { objects, type BayObject } from '../art/bay/frames.ts'
 import { byId, rooms, type BayRoom, type BayWorld } from '../game/bay/index.ts'
@@ -6,7 +6,8 @@ import { traits } from '../game/crew.ts'
 import { heroes, type Hero } from '../game/heroes.ts'
 import type { Voyage } from '../game/voyage.ts'
 import { icon } from './icons.ts'
-import { button, heartRow, square, tools } from './screens.ts'
+import { heartRow, tools } from './screens.ts'
+import { button, modal as dialog, square, pauseSettings } from './dialog.ts'
 import { medalNames, type TrialBook } from '../game/duo.ts'
 import { duoPanel, duoPause, type TrialPage } from './duo.ts'
 import { clock } from '../game/profile.ts'
@@ -41,9 +42,8 @@ function prop(name: BayObject) {
 }
 const mini = (action: string, label: string) =>
   `<button class="bay-mini" data-action="${action}">${label}</button>`
-function modal(title: string, inside: string, kind: string, closable = true) {
-  return `<div class="veil bay-veil"><section class="dialog ${kind}" role="dialog" aria-label="${title}">${closable ? square('back', '返回', 'close') : ''}<h2>${title}</h2>${inside}</section></div>`
-}
+const modal = (title: string, inside: string, kind: string) => dialog(title, inside, 'back', kind, 'bay')
+
 function tally(w: BayWorld) {
   const s = w.stats
   return `<div class="bay-tally"><span>${icon('map')}地点 ${s.rooms}/${s.maxRooms}</span><span>${prop('navigator')}船员 ${s.crew}/${s.maxCrew}</span><span>${prop('chest')}珍藏 ${s.chests}/${s.maxChests}</span><span><i class="tiny-fruit" style="background-image:url('${asset('art/fruit/orange.png')}')"></i>水果 ${s.fruit}/${s.maxFruit}</span></div>`
@@ -218,7 +218,7 @@ function hud(v: Voyage, pilot?: PilotBar) {
   return `<div class="hud bay-hud"><div class="lives" id="hearts">${heartRow(r.hearts, 3)}</div>
  <div class="count"><i style="background-image:url('${asset('art/fruit/' + r.level.fruit + '.png')}')"></i>
  <span id="fruit-count">${r.collected.size}</span><small> / ${r.level.fruitSpots.length}</small></div></div>
- <div class="stage-name bay-objective"><b>${pilot ? '领航 · ' : ''}${w.stormMode ? '风暴重演' : w.room.name}</b><span id="mission">${w.objective}</span>
+ <div class="stage-name bay-objective">${overviewButton()}<b>${pilot ? '领航 · ' : ''}${w.stormMode ? '风暴重演' : w.room.name}</b><span id="mission">${w.objective}</span>
  ${w.inBattle ? '<div class="track"><i id="whale-gauge"></i></div>' : ''}</div>
  <div class="bay-party hud" id="bay-party">${pair(crew.actor, crew.buddy)}</div>
  <div class="bay-echo hud" id="bay-echo"></div>
@@ -238,7 +238,7 @@ function pausePanel(v: Voyage, page: 'lost' | 'pause', scenery: Scenery) {
   return modal(
     lost ? '潮汐再起' : '远征暂停',
     `
- <div class="exp-actions">
+ ${lost ? '' : pauseSettings()}<div class="exp-actions">
  <p><b>${w.room.name}</b>　${w.objective}</p>
  <p>${w.hint}</p>
  ${button(lost ? 'retry' : 'back', lost ? '再试一次' : '继续远征', lost ? 'restart' : 'play', 'primary')}
@@ -247,7 +247,6 @@ function pausePanel(v: Voyage, page: 'lost' | 'pause', scenery: Scenery) {
  <section class="dock-tools">${mini('harbor', '晨星港')}${switcher}${lost ? '' : mini('retry', '重新进入此地')}</section>
  </div>`,
     'bay-pause',
-    !lost,
   )
 }
 
@@ -287,7 +286,6 @@ export function voyagePanel(
  ${tally(w)}
  <div class="exp-bottom">${mini('home', '返回首页')}${button('back', '继续探索', 'anchor', 'primary')}${mini('manifest', '航海日志')}</div>`,
     'bay-win',
-    false,
   )
 }
 

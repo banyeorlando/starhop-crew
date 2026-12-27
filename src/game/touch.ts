@@ -1,6 +1,17 @@
 import type { Action } from './devices.ts'
 
-type Rail = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>
+type Box = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>
+type Rail = { left: Box; right: Box }
+
+function direction({ left, right }: Rail, x: number, y: number, current?: Action) {
+  const inside = (box: Box, margin: number) =>
+    x >= box.left - margin && x <= box.right + margin && y >= box.top - margin && y <= box.bottom + margin
+  if (inside(left, 0)) return 'left'
+  if (inside(right, 0)) return 'right'
+  // Hysteresis at the edges lets a thumb cross a narrow gutter cleanly.
+  if (current === 'left' && inside(left, 10)) return current
+  if (current === 'right' && inside(right, 10)) return current
+}
 interface Finger {
   key?: Action
   rail?: Rail
@@ -25,13 +36,7 @@ export class TouchPad {
   move(id: number, x: number, y: number) {
     const finger = this.fingers.get(id)
     if (!finger?.rail) return
-    const { left, right, top, bottom } = finger.rail
-    const tolerance = (bottom - top) * 0.45
-    if (x < left - tolerance || x > right + tolerance || y < top - tolerance || y > bottom + tolerance)
-      return this.change(finger)
-    // Keep the previous direction across the small gap between arrows.
-    const dx = x - (left + right) / 2
-    if (Math.abs(dx) > 3) this.change(finger, dx < 0 ? 'left' : 'right')
+    this.change(finger, direction(finger.rail, x, y, finger.key))
   }
 
   end(id: number) {
@@ -52,5 +57,74 @@ export class TouchPad {
     if (previous && !held(previous)) this.send(previous, false)
     if (next && !held(next)) this.send(next, true)
     finger.key = next
+  }
+}
+
+type Source = 'touch' | 'pointer'
+type Spot = { x: number; y: number }
+type Contact = Spot & { key: Action; touch?: number; pointer?: number }
+
+// Safari can send Pointer and Touch events for the same finger, with different
+// identifiers and in either order. Give it one in-game id until either ends.
+export class FingerContacts {
+  private readonly active = new Map<number, Contact>()
+  private readonly pad: TouchPad
+  private next = 0
+
+  constructor(pad: TouchPad) {
+    this.pad = pad
+  }
+
+  begin(source: Source, id: number, key: Action, at: Spot, rail?: Rail, primary = false) {
+    this.end(source, id)
+    // Pair by original key. Coalescing and viewport changes can put the
+    // coordinates from the two event streams several CSS pixels apart.
+    let match: Contact | undefined
+    let distance = Infinity
+    for (const entry of this.active.values()) {
+      if (entry[source] !== undefined || entry.key !== key) continue
+      const d = Math.hypot(entry.x - at.x, entry.y - at.y)
+      if (d < distance) {
+        distance = d
+        match = entry
+      }
+    }
+    if (match) {
+      match[source] = id
+      return
+    }
+    if (primary) this.clear()
+    const local = --this.next
+    this.active.set(local, { ...at, key, [source]: id })
+    this.pad.start(local, key, rail)
+  }
+
+  move(source: Source, id: number, x: number, y: number) {
+    for (const [local, entry] of this.active)
+      if (entry[source] === id) {
+        this.pad.move(local, x, y)
+        return
+      }
+  }
+
+  end(source: Source, id: number) {
+    for (const [local, entry] of this.active) if (entry[source] === id) this.release(local)
+  }
+
+  reconcile(ids: readonly number[]) {
+    if (!this.active.size) return
+    const allKnown = ids.every((id) => [...this.active.values()].some((c) => c.touch === id))
+    for (const [local, entry] of this.active) {
+      if (entry.touch === undefined ? allKnown : !ids.includes(entry.touch)) this.release(local)
+    }
+  }
+
+  private release(local: number) {
+    this.pad.end(local)
+    this.active.delete(local)
+  }
+
+  clear() {
+    for (const local of this.active.keys()) this.release(local)
   }
 }

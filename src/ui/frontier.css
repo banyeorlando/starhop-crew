@@ -162,21 +162,13 @@
 }
 .fleet-panel .fleet-head {
   width: 100%;
+  padding-right: max(24rem, 30px);
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 5rem;
   min-height: 19rem;
   margin-bottom: 3rem;
-}
-.fleet-head .square {
-  height: 18rem;
-  width: 19rem;
-  margin-left: -4rem;
-}
-.fleet-head .square .icon {
-  width: 10rem;
-  height: 10rem;
 }
 .dialog .fleet-head h2 {
   margin: 0;
@@ -334,9 +326,6 @@
   .dialog.fleet-panel {
     padding-inline: 6rem;
     gap: 5rem;
-  }
-  .fleet-head .square {
-    margin-left: -2rem;
   }
   .dialog .fleet-head h2 {
     font-size: 11rem;

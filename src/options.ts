@@ -1,3 +1,4 @@
+import { PadEditor } from './ui/pad-editor.ts'
 import { exportArchive, MAX_ARCHIVE_BYTES, planArchive, type ArchivePlan } from './game/archive.ts'
 import { actions, defaults, isScenery, saveSettings, remap, type Action, type Settings } from './game/devices.ts'
 import { focusNeighbor, optionsView, tabs, type TabName } from './ui/options.ts'
@@ -6,6 +7,7 @@ import { installAction } from './install.ts'
 interface Config {
   ui: HTMLElement
   settings: Settings
+  paused?: boolean
   store?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
   apply: () => void
   restored: () => void
@@ -16,6 +18,7 @@ export class OptionsMenu {
   private readonly ctx: Config
   private page: TabName = 'keys'
   private listening?: Action
+  private editor?: PadEditor
   private notice = ''
   private pending?: ArchivePlan
   private operation = 0
@@ -33,11 +36,30 @@ export class OptionsMenu {
 
   private render(focus?: string) {
     const { settings, ui } = this.ctx
-    ui.innerHTML = optionsView(settings, this.page, this.listening, this.notice, !!this.pending?.changed)
+    ui.innerHTML = optionsView(
+      settings,
+      this.page,
+      this.listening,
+      this.notice,
+      !!this.pending?.changed,
+      this.ctx.paused,
+    )
     if (focus) ui.querySelector<HTMLButtonElement>('[data-action="' + focus + '"]')?.focus()
   }
 
+  resize() {
+    this.editor?.resize()
+  }
+  interrupt() {
+    this.editor?.cancelDrag()
+  }
+
   key(e: KeyboardEvent) {
+    if (this.editor) {
+      if (e.code === 'Escape' && !e.repeat) this.action('pad-cancel')
+      else this.editor.key(e)
+      return
+    }
     if (e.repeat && this.listening) return
     if (this.listening) {
       e.preventDefault()
@@ -90,14 +112,34 @@ export class OptionsMenu {
   action(name: string) {
     const { store, settings, ui } = this.ctx
     this.operation++
+    if (this.editor) {
+      if (name === 'pad-reset') return this.editor.reset()
+      if (name === 'pad-save') {
+        this.editor.save()
+        this.notice = settings.touch === 'off' ? '布局已保存，触屏按键当前隐藏' : '按键布局已保存'
+        this.save()
+      } else if (name !== 'pad-cancel' && name !== 'home') return
+      this.editor = undefined
+      this.render('arrange-pad')
+      return
+    }
     if (name === 'home') return this.ctx.exit()
     this.notice = ''
     this.listening = undefined
     if (name !== 'merge') this.pending = undefined
     if (name.startsWith('option-')) {
       const item = name.slice(7)
-      if (Object.hasOwn(tabs, item)) this.page = item as TabName
-    } else if (name === 'large' || name === 'southpaw') {
+      if (Object.hasOwn(tabs, item) && (!this.ctx.paused || item !== 'backup')) this.page = item as TabName
+    } else if (name === 'arrange-pad') {
+      this.editor = new PadEditor(ui, settings)
+      return
+    } else if (name === 'zoom-100' || name === 'zoom-125' || name === 'zoom-150') {
+      settings.zoom = name === 'zoom-150' ? 150 : name === 'zoom-125' ? 125 : 100
+      this.save()
+    } else if (name === 'fps-0' || name === 'fps-30' || name === 'fps-60') {
+      settings.fps = name === 'fps-60' ? 60 : name === 'fps-30' ? 30 : 0
+      this.save()
+    } else if (name === 'large' || name === 'southpaw' || name === 'showFps' || name === 'largeType') {
       settings[name] = !settings[name]
       this.save()
     } else if (name === 'touch-auto' || name === 'touch-on' || name === 'touch-off') {

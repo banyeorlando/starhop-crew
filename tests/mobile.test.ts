@@ -85,7 +85,10 @@ test('按住滑动换向不会重按跳跃，双指叠按和取消按压均不�
     if (down) pad.press(key, key)
     else pad.release(key)
   })
-  const rail = { left: 10, right: 126, top: 220, bottom: 274 }
+  const rail = {
+    left: { left: 10, right: 64, top: 220, bottom: 274 },
+    right: { left: 72, right: 126, top: 220, bottom: 274 },
+  }
   fingers.start(1, 'left', rail)
   fingers.start(2, 'jump')
   assert.deepEqual(pad.sample(), { axis: -1, pressed: true, held: true })
